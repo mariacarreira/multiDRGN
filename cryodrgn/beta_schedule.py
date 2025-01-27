@@ -7,11 +7,11 @@ def get_beta_schedule(schedule):
     elif schedule == "a":
         return LinearSchedule(0.001, 15, 0, 1000000)
     elif schedule == "b":
-        return LinearSchedule(5, 15, 200000, 800000)
+        return LinearSchedule(1, 5, 0, 300000)
     elif schedule == "c":
         return LinearSchedule(5, 18, 200000, 800000)
     elif schedule == "d":
-        return LinearSchedule(5, 18, 1000000, 5000000)
+        return LinearSchedule(1000, 10000, 0, 10000000)
     else:
         raise RuntimeError("Wrong beta schedule. Schedule={}".format(schedule))
 

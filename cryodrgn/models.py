@@ -10,6 +10,7 @@ from torch.nn.parallel import DataParallel
 from cryodrgn import fft, lie_tools, utils
 import cryodrgn.config
 from cryodrgn.lattice import Lattice
+from sklearn.decomposition import PCA
 
 Norm = Sequence[Any]  # mean, std
 
@@ -45,18 +46,20 @@ class HetOnlyVAE(nn.Module):
         super(HetOnlyVAE, self).__init__()
         self.lattice = lattice
         self.zdim = zdim
-        self.in_dim = in_dim
+        self.in_dim = in_dim 
         self.enc_mask = enc_mask
         if encode_mode == "conv":
             self.encoder = ConvEncoder(qdim, zdim * 2)
         elif encode_mode == "resid":
             self.encoder = ResidLinearMLP(
-                in_dim,
+                16642,
+                #in_dim #FIX ME
                 qlayers,
                 qdim,
                 zdim * 2,
                 activation,  # nlayers  # hidden_dim  # out_dim
             )
+
         elif encode_mode == "mlp":
             self.encoder = MLP(
                 in_dim, qlayers, qdim, zdim * 2, activation  # hidden_dim  # out_dim
@@ -75,7 +78,9 @@ class HetOnlyVAE(nn.Module):
             )
         else:
             raise RuntimeError("Encoder mode {} not recognized".format(encode_mode))
+        
         self.encode_mode = encode_mode
+
         self.decoder = get_decoder(
             3 + zdim,
             lattice.D,
@@ -144,12 +149,24 @@ class HetOnlyVAE(nn.Module):
         eps = torch.randn_like(std)
         return eps * std + mu
 
-    def encode(self, *img) -> Tuple[Tensor, Tensor]:
-        img = (x.view(x.shape[0], -1) for x in img)
+    def encode(self, *img, label) -> Tuple[Tensor, Tensor]:
+        img = (x.view(x.shape[0], -1) for x in img) #(B, D*D)
+        label = label.view(-1, 1)   #(B, 1)
+        new_input = torch.cat((*img, label), dim=1) 
+        print(f"new:{new_input.shape}")
         if self.enc_mask is not None:
             img = (x[:, self.enc_mask] for x in img)
-        z = self.encoder(*img)
-        return z[:, : self.zdim], z[:, self.zdim :]
+        z = self.encoder(new_input)
+        #z = self.encoder(*img)
+        return z[:, : self.zdim], z[:, self.zdim :] 
+    
+
+    def embed(self, z, device='cuda'):
+        #pca = PCA(n_components=1)
+        #y = pca.fit_transform(z.detach().numpy())
+        linear_layer=nn.Linear(z.size(1), 1).to(device)
+        y = linear_layer(z)
+        return torch.tensor(y, dtype=torch.float32)    
 
     def cat_z(self, coords, z) -> Tensor:
         """
@@ -981,7 +998,7 @@ class TiltEncoder(nn.Module):
 class ResidLinearMLP(Decoder):
     def __init__(
         self,
-        in_dim: int,
+        in_dim: int, 
         nlayers: int,
         hidden_dim: int,
         out_dim: int,
@@ -1056,9 +1073,8 @@ def half_linear(input, weight, bias):
 
 
 def single_linear(input, weight, bias):
-    # print('single', input.shape, weight.shape)
+    #print('single', input.shape, weight.shape)
     # assert input.shape[0] < 10000
-
     return F.linear(input, weight, bias)
 
 

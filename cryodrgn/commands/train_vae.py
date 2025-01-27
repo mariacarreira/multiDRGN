@@ -1,22 +1,3 @@
-"""Train a VAE for heterogeneous reconstruction with known poses.
-
-Example usages
---------------
-$ cryodrgn train_vae projections.mrcs -o outs/002_trainvae --lr=0.0001 --zdim 10
-                                      --poses angles.pkl --ctf test_ctf.pkl -n 50
-
-# restart after already running the same command with some epochs completed
-$ cryodrgn train_vae projections.mrcs -o outs/002_trainvae --lr=0.0001 --zdim 10
-                                      --poses angles.pkl --ctf test_ctf.pkl
-                                      --load latest -n 100
-
-# cryoDRGN-ET tilt series reconstruction
-$ cryodrgn train_vae particles_from_M.star --datadir particleseries -o your-outdir
-                                           --ctf ctf.pkl --poses pose.pkl
-                                           --encode-mode tilt --dose-per-tilt 2.93
-                                           --zdim 8 --num-epochs 50 --beta .025
-
-"""
 import argparse
 import os
 import pickle
@@ -358,6 +339,7 @@ def train_batch(
     model: nn.Module,
     lattice: Lattice,
     y,
+    label,
     ntilts: Optional[int],
     rot,
     trans,
@@ -372,17 +354,19 @@ def train_batch(
 ):
     optim.zero_grad()
     model.train()
+
     if trans is not None:
         y = preprocess_input(y, lattice, trans)
     # Cast operations to mixed precision if using torch.cuda.amp.GradScaler()
     if scaler is not None:
         with torch.cuda.amp.autocast_mode.autocast():
-            z_mu, z_logvar, z, y_recon, mask = run_batch(
-                model, lattice, y, rot, ntilts, ctf_params, yr
-            )
-            loss, gen_loss, kld = loss_function(
+            z_mu, z_logvar, z, y_recon, mask = run_batch(model, lattice, y, label, rot, ntilts, ctf_params, yr)
+            loss, gen_loss, kld, new_loss = loss_function(
+                model,
                 z_mu,
                 z_logvar,
+                 z, 
+                 label,
                 y,
                 ntilts,
                 y_recon,
@@ -394,10 +378,10 @@ def train_batch(
     else:
         # print('AAA', y.shape, rot.shape)
         z_mu, z_logvar, z, y_recon, mask = run_batch(
-            model, lattice, y, rot, ntilts, ctf_params, yr
+            model, lattice, y, label, rot, ntilts, ctf_params, yr
         )
-        loss, gen_loss, kld = loss_function(
-            z_mu, z_logvar, y, ntilts, y_recon, mask, beta, beta_control, dose_filters
+        loss, gen_loss, kld, new_loss = loss_function(
+            model, z_mu, z_logvar, z, label, y, ntilts, y_recon, mask, beta, beta_control, dose_filters
         )
     if use_amp:
         if scaler is not None:  # torch mixed precision
@@ -411,7 +395,8 @@ def train_batch(
     else:
         loss.backward()
         optim.step()
-    return loss.item(), gen_loss.item(), kld.item()
+
+    return loss.item(), gen_loss.item(), kld.item(), new_loss.item()
 
 
 def preprocess_input(y, lattice, trans):
@@ -422,7 +407,7 @@ def preprocess_input(y, lattice, trans):
     return y
 
 
-def run_batch(model, lattice, y, rot, ntilts: Optional[int], ctf_params=None, yr=None):
+def run_batch(model, lattice, y, label, rot, ntilts: Optional[int], ctf_params=None, yr=None):
     use_ctf = ctf_params is not None
     B = y.size(0)
     D = lattice.D
@@ -442,7 +427,7 @@ def run_batch(model, lattice, y, rot, ntilts: Optional[int], ctf_params=None, yr
             input_ = (x * c.sign() for x in input_)  # phase flip by the ctf
     _model = unparallelize(model)
     assert isinstance(_model, HetOnlyVAE)
-    z_mu, z_logvar = _model.encode(*input_)
+    z_mu, z_logvar = _model.encode(*input_, label=label)
     z = _model.reparameterize(z_mu, z_logvar)
     if ntilts is not None:
         z = torch.repeat_interleave(z, ntilts, dim=0)
@@ -457,8 +442,11 @@ def run_batch(model, lattice, y, rot, ntilts: Optional[int], ctf_params=None, yr
 
 
 def loss_function(
+    model,
     z_mu,
     z_logvar,
+    z,
+    label,
     y,
     ntilts: Optional[int],
     y_recon,
@@ -482,17 +470,35 @@ def loss_function(
         logger.info(z_mu[0])
         logger.info(z_logvar[0])
         raise RuntimeError("KLD is nan")
+    
+    _model = unparallelize(model)
+    if z.size(1) != 1:
+        #z = z[:, 0] #first dimension of z will correspond to 'time dimension'
+        z = _model.embed(z)
+    else:
+        pass
+    label = label.view(-1, 1) 
+    new_loss = F.mse_loss(z, label)
+    print(f'new_loss:{new_loss}')
+
+    print(f'beta_control:{beta_control}')
+    print(f'beta:{beta}')
 
     # total loss
+    alpha = 1
     if beta_control is None:
-        loss = gen_loss + beta * kld / mask.sum().float()
+        #loss = (1-beta)*gen_loss + beta * (((1-alpha)* kld) + (alpha*new_loss))/ mask.sum().float()
+        loss = gen_loss + beta * (((1-alpha)* kld) + (alpha*new_loss))/ mask.sum().float()
+        #loss = gen_loss + beta * kld / mask.sum().float()
     else:
-        loss = gen_loss + args.beta_control * (beta - kld) ** 2 / mask.sum().float()
-    return loss, gen_loss, kld
+        loss = gen_loss + beta_control * beta * (((1-alpha)* kld) + (alpha*new_loss))/ mask.sum().float()
+        #loss = gen_loss + args.beta_control * (beta - kld) ** 2 / mask.sum().float()
+    return loss, gen_loss, kld, new_loss
 
 
 def eval_z(
     model,
+    label,
     lattice,
     data,
     batch_size,
@@ -511,8 +517,9 @@ def eval_z(
         data, batch_size=batch_size, shuffler_size=shuffler_size, shuffle=False
     )
     for i, minibatch in enumerate(data_generator):
-        ind = minibatch[-1]
+        ind = minibatch[1]
         y = minibatch[0].to(device)
+        label = minibatch[-1].to(device)
         D = lattice.D
         if use_tilt:
             y = y.view(-1, D, D)
@@ -541,7 +548,7 @@ def eval_z(
             input_ = (x * c.sign() for x in input_)  # phase flip by the ctf
         _model = unparallelize(model)
         assert isinstance(_model, HetOnlyVAE)
-        z_mu, z_logvar = _model.encode(*input_)
+        z_mu, z_logvar = _model.encode(*input_, label=label)
         z_mu_all.append(z_mu.detach().cpu().numpy())
         z_logvar_all.append(z_logvar.detach().cpu().numpy())
     z_mu_all = np.vstack(z_mu_all)
@@ -662,6 +669,7 @@ def main(args):
         assert (
             args.beta_control
         ), "Need to set beta control weight for schedule {}".format(args.beta)
+    
     beta_schedule = get_beta_schedule(args.beta)
 
     # load index filter
@@ -897,23 +905,32 @@ def main(args):
         shuffler_size=args.shuffler_size,
     )
 
+
     num_epochs = args.num_epochs
     epoch = None
     Nparticles = Nimg if args.encode_mode != "tilt" else data.Np
+
     for epoch in range(start_epoch, num_epochs):
+
+        #all_labels = []
+
         t2 = dt.now()
         gen_loss_accum = 0
         loss_accum = 0
         kld_accum = 0
+        new_loss_accum = 0
         batch_it = 0
-        for i, minibatch in enumerate(data_generator):  # minibatch: [y, ind]
-            ind = minibatch[-1].to(device)
+        for i, minibatch in enumerate(data_generator):  # minibatch: [y, ind, label]
+            ind = minibatch[1].to(device)
             y = minibatch[0].to(device)
+            label = minibatch[-1].to(device)
+            #all_labels.append(label.cpu().numpy())  
             B = len(ind)
             batch_it += B
             global_it = Nparticles * epoch + batch_it
 
             beta = beta_schedule(global_it)
+            print(f'beta:{beta}')
 
             yr = None
             if args.use_real:
@@ -938,10 +955,11 @@ def main(args):
                 rot, tran = posetracker.get_pose(ind)
                 ctf_param = ctf_params[ind] if ctf_params is not None else None
 
-            loss, gen_loss, kld = train_batch(
+            loss, gen_loss, kld, new_loss = train_batch(
                 model,
                 lattice,
                 y,
+                label,
                 args.ntilts if args.encode_mode == "tilt" else None,
                 rot,
                 tran,
@@ -961,10 +979,12 @@ def main(args):
             gen_loss_accum += gen_loss * B
             kld_accum += kld * B
             loss_accum += loss * B
+            new_loss_accum += new_loss * B
+
 
             if batch_it % args.log_interval == 0:
                 logger.info(
-                    "# [Train Epoch: {}/{}] [{}/{} particles] gen loss={:.6f}, kld={:.6f}, beta={:.6f}, "
+                    "# [Train Epoch: {}/{}] [{}/{} particles] gen loss={:.6f}, kld={:.6f}, beta={:.6f}, new_loss={:.6f}, "
                     "loss={:.6f}".format(
                         epoch + 1,
                         num_epochs,
@@ -973,26 +993,31 @@ def main(args):
                         gen_loss,
                         kld,
                         beta,
+                        new_loss,
                         loss,
                     )
                 )
         logger.info(
-            "# =====> Epoch: {} Average gen loss = {:.6}, KLD = {:.6f}, total loss = {:.6f}; Finished in {}".format(
+            "# =====> Epoch: {} Average gen loss = {:.6}, KLD = {:.6f}, new loss={:.6f}, total loss = {:.6f}; Finished in {}".format(
                 epoch + 1,
                 gen_loss_accum / Nparticles,
                 kld_accum / Nparticles,
+                new_loss_accum / Nparticles,
                 loss_accum / Nparticles,
                 dt.now() - t2,
             )
         )
 
+
         if args.checkpoint and epoch % args.checkpoint == 0:
             out_weights = "{}/weights.{}.pkl".format(args.outdir, epoch)
             out_z = "{}/z.{}.pkl".format(args.outdir, epoch)
+
             model.eval()
             with torch.no_grad():
                 z_mu, z_logvar = eval_z(
                     model,
+                    label,
                     lattice,
                     data,
                     args.batch_size,
@@ -1008,14 +1033,24 @@ def main(args):
                 out_pose = "{}/pose.{}.pkl".format(args.outdir, epoch)
                 posetracker.save(out_pose)
 
+
     logger.info("Training complete")
     # save model weights, latent encoding, and evaluate the model on 3D lattice
     out_weights = "{}/weights.pkl".format(args.outdir)
     out_z = "{}/z.pkl".format(args.outdir)
+
+
+    #all_labels = np.concatenate(all_labels)
+    #print(f"Total number of labels collected: {all_labels.shape[0]}")
+    #output_file_path = os.path.join(args.outdir, 'labels.csv')  
+    #np.savetxt(output_file_path, all_labels)
+
+
     model.eval()
     with torch.no_grad():
         z_mu, z_logvar = eval_z(
             model,
+            label,
             lattice,
             data,
             args.batch_size,
