@@ -44,7 +44,7 @@ class ImageSource:
                 filepath,
                 lazy=lazy,
                 datadir=
-                dir,
+                datadir,
                 indices=indices,
                 max_threads=max_threads,)
         
