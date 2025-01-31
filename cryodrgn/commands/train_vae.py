@@ -479,20 +479,18 @@ def loss_function(
         pass
     label = label.view(-1, 1) 
     new_loss = F.mse_loss(z, label)
-    print(f'new_loss:{new_loss}')
 
+    #print(f'new_loss:{new_loss}')
     print(f'beta_control:{beta_control}')
     print(f'beta:{beta}')
+    print(f'mask.sum:{mask.sum().float()}')
 
     # total loss
     alpha = 1
     if beta_control is None:
-        #loss = (1-beta)*gen_loss + beta * (((1-alpha)* kld) + (alpha*new_loss))/ mask.sum().float()
         loss = gen_loss + beta * (((1-alpha)* kld) + (alpha*new_loss))/ mask.sum().float()
-        #loss = gen_loss + beta * kld / mask.sum().float()
     else:
         loss = gen_loss + beta_control * beta * (((1-alpha)* kld) + (alpha*new_loss))/ mask.sum().float()
-        #loss = gen_loss + args.beta_control * (beta - kld) ** 2 / mask.sum().float()
     return loss, gen_loss, kld, new_loss
 
 
@@ -911,9 +909,6 @@ def main(args):
     Nparticles = Nimg if args.encode_mode != "tilt" else data.Np
 
     for epoch in range(start_epoch, num_epochs):
-
-        #all_labels = []
-
         t2 = dt.now()
         gen_loss_accum = 0
         loss_accum = 0
@@ -924,7 +919,6 @@ def main(args):
             ind = minibatch[1].to(device)
             y = minibatch[0].to(device)
             label = minibatch[-1].to(device)
-            #all_labels.append(label.cpu().numpy())  
             B = len(ind)
             batch_it += B
             global_it = Nparticles * epoch + batch_it
@@ -1038,12 +1032,6 @@ def main(args):
     # save model weights, latent encoding, and evaluate the model on 3D lattice
     out_weights = "{}/weights.pkl".format(args.outdir)
     out_z = "{}/z.pkl".format(args.outdir)
-
-
-    #all_labels = np.concatenate(all_labels)
-    #print(f"Total number of labels collected: {all_labels.shape[0]}")
-    #output_file_path = os.path.join(args.outdir, 'labels.csv')  
-    #np.savetxt(output_file_path, all_labels)
 
 
     model.eval()
