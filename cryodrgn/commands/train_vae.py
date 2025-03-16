@@ -361,7 +361,7 @@ def train_batch(
     if scaler is not None:
         with torch.cuda.amp.autocast_mode.autocast():
             z_mu, z_logvar, z, y_recon, mask = run_batch(model, lattice, y, label, rot, ntilts, ctf_params, yr)
-            loss, gen_loss, kld, new_loss = loss_function(
+            newz, loss, gen_loss, kld, new_loss = loss_function(
                 model,
                 z_mu,
                 z_logvar,
@@ -380,7 +380,7 @@ def train_batch(
         z_mu, z_logvar, z, y_recon, mask = run_batch(
             model, lattice, y, label, rot, ntilts, ctf_params, yr
         )
-        loss, gen_loss, kld, new_loss = loss_function(
+        newz, loss, gen_loss, kld, new_loss = loss_function(
             model, z_mu, z_logvar, z, label, y, ntilts, y_recon, mask, beta, beta_control, dose_filters
         )
     if use_amp:
@@ -396,7 +396,7 @@ def train_batch(
         loss.backward()
         optim.step()
 
-    return loss.item(), gen_loss.item(), kld.item(), new_loss.item()
+    return newz, loss.item(), gen_loss.item(), kld.item(), new_loss.item()
 
 
 def preprocess_input(y, lattice, trans):
@@ -471,19 +471,15 @@ def loss_function(
         logger.info(z_logvar[0])
         raise RuntimeError("KLD is nan")
     
-    _model = unparallelize(model)
-    if z.size(1) != 1:
-        #z = z[:, 0] #first dimension of z will correspond to 'time dimension'
-        z = _model.embed(z)
-    else:
-        pass
-    label = label.view(-1, 1) 
+    #_model = unparallelize(model)
+    #if z.size(1) != 1:
+         #first dimension of z will correspond to 'time dimension'
+        #z = _model.embed(z)
+    #else:
+     #   pass
+    #label = label.view(-1, 1) 
+    z = z[:, 0]
     new_loss = F.mse_loss(z, label)
-
-    #print(f'new_loss:{new_loss}')
-    print(f'beta_control:{beta_control}')
-    print(f'beta:{beta}')
-    print(f'mask.sum:{mask.sum().float()}')
 
     # total loss
     alpha = 1
@@ -491,7 +487,7 @@ def loss_function(
         loss = gen_loss + beta * (((1-alpha)* kld) + (alpha*new_loss))/ mask.sum().float()
     else:
         loss = gen_loss + beta_control * beta * (((1-alpha)* kld) + (alpha*new_loss))/ mask.sum().float()
-    return loss, gen_loss, kld, new_loss
+    return z, loss, gen_loss, kld, new_loss
 
 
 def eval_z(
@@ -511,6 +507,7 @@ def eval_z(
     assert not model.training
     z_mu_all = []
     z_logvar_all = []
+
     data_generator = dataset.make_dataloader(
         data, batch_size=batch_size, shuffler_size=shuffler_size, shuffle=False
     )
@@ -549,6 +546,7 @@ def eval_z(
         z_mu, z_logvar = _model.encode(*input_, label=label)
         z_mu_all.append(z_mu.detach().cpu().numpy())
         z_logvar_all.append(z_logvar.detach().cpu().numpy())
+
     z_mu_all = np.vstack(z_mu_all)
     z_logvar_all = np.vstack(z_logvar_all)
     return z_mu_all, z_logvar_all
@@ -908,6 +906,9 @@ def main(args):
     epoch = None
     Nparticles = Nimg if args.encode_mode != "tilt" else data.Np
 
+
+    all_newz = []
+
     for epoch in range(start_epoch, num_epochs):
         t2 = dt.now()
         gen_loss_accum = 0
@@ -915,6 +916,7 @@ def main(args):
         kld_accum = 0
         new_loss_accum = 0
         batch_it = 0
+
         for i, minibatch in enumerate(data_generator):  # minibatch: [y, ind, label]
             ind = minibatch[1].to(device)
             y = minibatch[0].to(device)
@@ -924,7 +926,6 @@ def main(args):
             global_it = Nparticles * epoch + batch_it
 
             beta = beta_schedule(global_it)
-            print(f'beta:{beta}')
 
             yr = None
             if args.use_real:
@@ -949,7 +950,7 @@ def main(args):
                 rot, tran = posetracker.get_pose(ind)
                 ctf_param = ctf_params[ind] if ctf_params is not None else None
 
-            loss, gen_loss, kld, new_loss = train_batch(
+            newz, loss, gen_loss, kld, new_loss = train_batch(
                 model,
                 lattice,
                 y,
@@ -966,6 +967,10 @@ def main(args):
                 scaler=scaler,
                 dose_filters=dose_filters,
             )
+        
+            if epoch == num_epochs - 1:  
+                all_newz.extend(newz.detach().cpu().numpy())
+
             if pose_optimizer is not None and epoch >= args.pretrain:
                 pose_optimizer.step()
 
@@ -1032,6 +1037,12 @@ def main(args):
     # save model weights, latent encoding, and evaluate the model on 3D lattice
     out_weights = "{}/weights.pkl".format(args.outdir)
     out_z = "{}/z.pkl".format(args.outdir)
+
+    import csv
+    with open(os.path.join(args.outdir, "z_last_epoch.csv"), mode="w", newline="") as file:
+        writer = csv.writer(file)
+        writer.writerow(["z_value"])
+        writer.writerows([[z] for z in all_newz])  
 
 
     model.eval()

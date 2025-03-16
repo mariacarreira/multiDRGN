@@ -36,15 +36,15 @@ class ImageSource:
         indices: Optional[np.ndarray] = None,
         datadir: str = "",
         max_threads: int = 1):
-
+              
+        
         ext = os.path.splitext(filepath)[-1][1:]
 
         if ext == "star":
             return StarfileSource(
                 filepath,
                 lazy=lazy,
-                datadir=
-                datadir,
+                datadir= datadir,
                 indices=indices,
                 max_threads=max_threads,)
         
@@ -79,16 +79,18 @@ class ImageSource:
         dtype: str = "float32",
         lazy: bool = True,
         indices: Optional[np.ndarray] = None):
-
-        self.n = n
-        print(self.n)
         
+        self.n = n
+
+                      
         if indices is None:
             self.indices = np.arange(self.n)
         else:
             self.indices = indices
             # If indices is provided, it overrides self.n
             self.n = len(indices)
+
+        #print(f'n:{self.n}')
 
         self.D = D
         self.shape = self.n, self.D, self.D
@@ -111,9 +113,19 @@ class ImageSource:
         self.dtype = dtype
 
         #Generating labels 
-        self.labels = self._generate_labels(self.n) 
-        print(f'self_labels:{self.labels}') #prints twice?
-        assert len(self.labels) == self.n, "Length of labels must match number of samples."
+        from datetime import datetime
+        self.labels_folder = self._create_labels_folder()  
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        labels_filename = f'labels_{timestamp}.csv' 
+
+        labels_path = os.path.join(self.labels_folder, labels_filename)  
+        if not os.path.exists(labels_path):
+            self.labels = self._generate_labels(self.n)
+            print(f'self_labels: {self.labels}')  
+            assert len(self.labels) == self.n, "Length of labels must match number of samples."
+            np.savetxt(labels_path, self.labels)
+            print(f"Labels saved to {labels_path}")
+
 
         self.data = None
         if not self.lazy:
@@ -201,11 +213,20 @@ class ImageSource:
             indices = np.arange(i, min(self.n, i + chunksize))
             yield indices, self.images(indices)
 
+    def _create_labels_folder(self):
+        folder_name = 'labels'
+        current_directory = os.getcwd()
+        folder_path = os.path.join(current_directory, folder_name)
+        if not os.path.exists(folder_path):
+            os.makedirs(folder_path)
+            print(f"Folder '{folder_name}' created.")
+        return folder_path
+    
+
     def _generate_labels(self, n: int) -> np.ndarray:
         np.random.seed(42)
 
     #Generate classes for AIC
-
         # num_classes = 3
         # n_per_class = n // num_classes 
         # remainder = n % num_classes
@@ -222,13 +243,30 @@ class ImageSource:
         #     print(f"Class {i}: {count} images")
 
 
-
     #Generate labels for Cas9
+        #load indices from pkl file
+        import pickle, joblib
 
+        #with open('/Users/mariacarreira/software/tr-cryoDRGN/testing/testing/indices.pkl', 'rb') as f:
+        #with open('/home/mariacar/nese/cas9_pncc_datasets_test/job149_run_data_scalefilterinds_equal_02112025.pkl', 'rb') as f:
+         #   indices = pickle.load(f)
+
+        #indices = joblib.load('/home/mariacar/nese/cas9_pncc_datasets_test/job149_run_data_scalefilterinds_equal_02112025.pkl')
+        #indices = joblib.load('/home/mariacar/nese/cas9_pncc_datasets_test/subset_mid_hnh_20k.pkl') #job149_run_data_filtered_label35inds_equalsize.pkl')  #subset_mid_hnh_20k.pkl') #subset_mid_down_hnh_2814.pkl') 
+        #total_indices = len(indices)
+        #print(f"Total number of indices: {total_indices}")  EDIT CLASS BOUNDARIES WHEN NOT WORKING WITH HOMOGENEOUS SUBSETS
+
+        #class_boundaries = {
+         #   1: total_indices // 3, 
+         #   0: total_indices // 3, 
+          #  2: total_indices - 2 * (total_indices // 3)  # The remainder goes to class 2
+      #  }
+
+        #CLASS BOUNDARIES NOT DEFINED BY PKL FILE
         class_boundaries = {
-                1: 371895, 
-                0: 848603 - 371895, 
-                2: 1438743 - 848603   }
+                 1: 371895, 
+                 0: 848603 - 371895, 
+                 2: 1438743 - 848603   }
 
 
         class_indices = {}
@@ -244,8 +282,6 @@ class ImageSource:
         for class_name, count in class_boundaries.items():
             classes.extend([class_name] * count)
             print(f"Class {class_name} has {count} elements.")
-
-
 
 
     #11/27/2024 feeding .csv containing labels from 3DClass (from cryoSPARC)
@@ -281,10 +317,20 @@ class ImageSource:
     ###
         #generate labels
         means = [0, 0.5, 1]
-        std_devs = [0.1, 0.1, 0.1] #[0.033, 0.033, 0.033] #for noncontig,,, [0.1, 0.1, 0.1] #for coop
+        std_devs = [0, 0, 0] #[0.033, 0.033, 0.033] #for noncontig,,, [0.1, 0.1, 0.1] #for coop
         labels = np.array([np.random.normal(means[cls], std_devs[cls]) for cls in classes], dtype=np.float32)
-        output_file_path = os.path.join('/home/mariacar/nese/test/labels.csv')  
-        np.savetxt(output_file_path, labels)
+
+        # from datetime import datetime
+        # folder_name = 'labels'
+        # timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        # folder_name = f"{folder_name}_{timestamp}"
+        # current_directory = os.getcwd()
+        # folder_path = os.path.join(current_directory, folder_name)
+        # if not os.path.exists(folder_path):
+        #     os.makedirs(folder_path)
+        #     print(f"Folder '{folder_name}' created.")
+        # csv_file_path = os.path.join(folder_path, 'labels.csv')
+        # np.savetxt(csv_file_path, labels)
 
 
 
@@ -351,7 +397,7 @@ class ImageSource:
         # labels[classes == 1] = class1_labels
         # labels[classes == 2] = class2_labels
 
-        print(len(labels))
+        #print(len(labels))
         return labels
     
 
@@ -481,8 +527,7 @@ class _MRCDataFrameSource(ImageSource):
             )
         else:
             self.df["__mrc_filepath"] = self.df["__mrc_filename"]
-
-
+        
         # Peek into the first mrc file to get image size
         D = MRCFileSource(self.df["__mrc_filepath"][0]).D
         self._sources = {

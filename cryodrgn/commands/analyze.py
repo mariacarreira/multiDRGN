@@ -105,7 +105,7 @@ def analyze_z1(z, outdir, vg):
     plt.xlabel("z")
     plt.savefig(f"{outdir}/z_hist.png")
 
-    ztraj = np.percentile(z, np.linspace(5, 95, 10))
+    ztraj = np.percentile(z, np.linspace(0, 100, 30))  #(5, 95, 10))
     vg.gen_volumes(outdir, ztraj)
 
 

@@ -34,6 +34,7 @@ class ImageDataset(data.Dataset):
         assert not keepreal, "Not implemented yet"
         datadir = datadir or ""
         self.ind = ind
+              
         self.src = ImageSource.from_file(
             mrcfile,
             lazy=lazy,
@@ -41,9 +42,10 @@ class ImageDataset(data.Dataset):
             indices=ind,
             max_threads=max_threads,
             )
-        
+    
         ny = self.src.D
         assert ny % 2 == 0, "Image size must be even."
+
 
         self.N = self.src.n
         self.D = ny + 1  # after symmetrization
@@ -106,12 +108,13 @@ class ImageDataset(data.Dataset):
             logger.debug(
                 f"ImageDataset returning images for {len(index)} indices ({index[0]}..{index[-1]})" )
         
+    
         labels = self.src.labels[index]
 
-        print(f"Index: {index}, Max Index: {len(self.src.labels)-1}")
-        print(f'labels1:{labels}')
-        print(f'index:{index.shape}')
-        print(f'particles:{particles.shape}') #8,129,129
+        #print(f"Index: {index}, Max Index: {len(self.src.labels)-1}")
+        #print(f'labels:{labels}')
+        #print(f'index:{index.shape}')
+        #print(f'particles:{particles.shape}') #8,129,129
         return particles, index, labels  #returns D,D ; 1; 1 (before encoding concat DD+1)
 
 
@@ -343,15 +346,8 @@ class DataShuffler:
         )
         self.ntilts = getattr(dataset, "ntilts", 1)  # FIXME
 
-
-        for i in range(5):  
-            img, index, label = dataset[i]  
-            print(img.shape, index, label)
-
         start_idx, stop_idx = 10, 15  
         images, indices, labels = self.get_slice(self, start_idx, stop_idx)
-        print(images, indices, labels)
-
 
 
     def __iter__(self):
@@ -393,7 +389,6 @@ class _DataShufflerIterator:
             self.buffer[i * self.batch_size : (i + 1) * self.batch_size] = chunk
             self.index_buffer[i * self.batch_size : (i + 1) * self.batch_size] = chunk_indices
             self.label_buffer[i * self.batch_size : (i + 1) * self.batch_size] = labels
-            print(f'labels2"{labels}')
 
             if maybe_tilt_indices is not None:
                 self.tilt_index_buffer[
@@ -420,8 +415,6 @@ class _DataShufflerIterator:
             maybe_tilt_indices = maybe_tilt_indices.reshape(
                 self.batch_size, self.ntilts
             )
-
-        print(f'labels3"{labels}')
 
         return particles, maybe_tilt_indices, particle_indices, labels
 
@@ -469,9 +462,6 @@ class _DataShufflerIterator:
             ]
             self.flush_remaining -= self.batch_size
 
-
-            print(f'labels4"{labels}')
-
         else:
             indices = np.random.choice(
                 self.buffer_size, size=self.batch_size, replace=False
@@ -480,15 +470,12 @@ class _DataShufflerIterator:
             particle_indices = self.index_buffer[indices]
             tilt_indices = self.tilt_index_buffer[indices]
             labels = self.label_buffer[indices]
-            print(f'labels5"{labels}')
 
 
             chunk, maybe_tilt_indices, chunk_indices, chunk_labels = self._get_next_chunk()
             self.buffer[indices] = chunk
             self.index_buffer[indices] = chunk_indices
             self.label_buffer[indices] = chunk_labels
-
-            print(f'chunk_labels"{chunk_labels}')
 
 
             if maybe_tilt_indices is not None:
@@ -498,8 +485,6 @@ class _DataShufflerIterator:
         particle_indices = torch.from_numpy(particle_indices)
         tilt_indices = torch.from_numpy(tilt_indices)
         labels = torch.from_numpy(labels)
-
-        print(f'labels6"{labels}')
 
 
         # merge the batch and tilt dimension
