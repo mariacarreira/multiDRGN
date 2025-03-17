@@ -21,13 +21,29 @@ import pandas as pd
 from typing import List, Optional, Union
 import logging
 import torch
-from typing import Tuple
-from cryodrgn.starfile import Starfile
 
 logger = logging.getLogger(__name__)
 
 
 class ImageSource:
+    """An ImageSource is a class that returns a copy of the underlying 3D image data, from a .mrcs/.txt/.star file.
+
+    The images(<indices>) method is used to read images at specified indices as torch Tensors.
+    <indices> can be a scalar, a slice, a numpy array, or an iterable of indices where we want to query the data.
+    Only square images are supported, of side length D pixels.
+    The dimensions of the returned Tensor is (<n_images>, D, D).
+
+    The underlying file can be loaded in lazy (default) mode, which is quick, but defers the actual reading of file(s)
+    till images(<indices>) is called. In non-lazy mode, the file(s) are read immediately.
+
+    The `images()` call always returns a copy of the data, whether the `ImageSource` is lazy or not.
+
+    Attributes:
+        D: An integer indicating the side length (pixels) of the square images in this `ImageSource`.
+        n: An integer indicting the total number of images in this `ImageSource`.
+        shape: The shape of the underlying data - (n, D, D).
+
+    """
 
     @staticmethod
     def from_file(
@@ -35,40 +51,36 @@ class ImageSource:
         lazy: bool = True,
         indices: Optional[np.ndarray] = None,
         datadir: str = "",
-        max_threads: int = 1):
-              
-        
+        max_threads: int = 1,
+    ):
         ext = os.path.splitext(filepath)[-1][1:]
-
         if ext == "star":
             return StarfileSource(
                 filepath,
                 lazy=lazy,
-                datadir= datadir,
+                datadir=datadir,
                 indices=indices,
-                max_threads=max_threads,)
-        
+                max_threads=max_threads,
+            )
         elif ext in ("mrc", "mrcs"):
             return MRCFileSource(filepath, lazy=lazy, indices=indices)
-        
         elif ext == "txt":
             return TxtFileSource(
                 filepath,
                 lazy=lazy,
                 indices=indices,
-                max_threads=max_threads,           )
-        
+                max_threads=max_threads,
+            )
         elif ext == "cs":
             return CsSource(
                 filepath,
                 lazy=lazy,
                 datadir=datadir,
                 indices=indices,
-                max_threads=max_threads,     )
-        
+                max_threads=max_threads,
+            )
         else:
             raise RuntimeError(f"Unrecognized file extension {ext}")
-
 
     def __init__(
         self,
@@ -78,19 +90,15 @@ class ImageSource:
         max_threads: int = 1,
         dtype: str = "float32",
         lazy: bool = True,
-        indices: Optional[np.ndarray] = None):
-        
+        indices: Optional[np.ndarray] = None,
+    ):
         self.n = n
-
-                      
         if indices is None:
             self.indices = np.arange(self.n)
         else:
             self.indices = indices
             # If indices is provided, it overrides self.n
             self.n = len(indices)
-
-        #print(f'n:{self.n}')
 
         self.D = D
         self.shape = self.n, self.D, self.D
@@ -100,7 +108,6 @@ class ImageSource:
         # calling code when lazy=True
         if filenames is None:
             filenames = [""] * self.n
-
         elif isinstance(filenames, str):
             filenames = [filenames] * self.n
         else:
@@ -112,33 +119,15 @@ class ImageSource:
         self.max_threads = max_threads
         self.dtype = dtype
 
-        #Generating labels 
-        from datetime import datetime
-        self.labels_folder = self._create_labels_folder()  
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        labels_filename = f'labels_{timestamp}.csv' 
-
-        labels_path = os.path.join(self.labels_folder, labels_filename)  
-        if not os.path.exists(labels_path):
-            self.labels = self._generate_labels(self.n)
-            print(f'self_labels: {self.labels}')  
-            assert len(self.labels) == self.n, "Length of labels must match number of samples."
-            np.savetxt(labels_path, self.labels)
-            print(f"Labels saved to {labels_path}")
-
-
         self.data = None
         if not self.lazy:
             self.data = ArraySource(self._images(self.indices))
 
-
     def __len__(self) -> int:
         return self.n
-    
 
     def __getitem__(self, item) -> torch.Tensor:
         return self.images(item)
-    
 
     def _convert_to_ndarray(
         self, indices: Optional[Union[np.ndarray, int, slice, Iterable]] = None
@@ -169,7 +158,6 @@ class ImageSource:
 
         return indices
 
-
     def images(
         self,
         indices: Optional[Union[np.ndarray, int, slice, Iterable]] = None,
@@ -186,7 +174,6 @@ class ImageSource:
 
         return torch.from_numpy(images.astype(self.dtype))
 
-
     def _images(
         self, indices: np.ndarray, require_contiguous: bool = False
     ) -> np.ndarray:
@@ -202,7 +189,6 @@ class ImageSource:
         """
         raise NotImplementedError("Subclasses must implement this")
 
-
     def chunks(self, chunksize: int = 1000):
         """A generator that returns images in chunks of size `chunksize`.
 
@@ -213,193 +199,6 @@ class ImageSource:
             indices = np.arange(i, min(self.n, i + chunksize))
             yield indices, self.images(indices)
 
-    def _create_labels_folder(self):
-        folder_name = 'labels'
-        current_directory = os.getcwd()
-        folder_path = os.path.join(current_directory, folder_name)
-        if not os.path.exists(folder_path):
-            os.makedirs(folder_path)
-            print(f"Folder '{folder_name}' created.")
-        return folder_path
-    
-
-    def _generate_labels(self, n: int) -> np.ndarray:
-        np.random.seed(42)
-
-    #Generate classes for AIC
-        # num_classes = 3
-        # n_per_class = n // num_classes 
-        # remainder = n % num_classes
-        # classes = np.zeros(n, dtype=int)
-
-        # start_index = 0
-        # for i in range(num_classes):
-        #     end_index = start_index + n_per_class + (1 if i < remainder else 0)
-        #     classes[start_index:end_index] = i
-        #     start_index = end_index
-
-        # counts = [n_per_class + (1 if i < remainder else 0) for i in range(num_classes)]
-        # for i, count in enumerate(counts):
-        #     print(f"Class {i}: {count} images")
-
-
-    #Generate labels for Cas9
-        #load indices from pkl file
-        import pickle, joblib
-
-        #with open('/Users/mariacarreira/software/tr-cryoDRGN/testing/testing/indices.pkl', 'rb') as f:
-        #with open('/home/mariacar/nese/cas9_pncc_datasets_test/job149_run_data_scalefilterinds_equal_02112025.pkl', 'rb') as f:
-         #   indices = pickle.load(f)
-
-        #indices = joblib.load('/home/mariacar/nese/cas9_pncc_datasets_test/job149_run_data_scalefilterinds_equal_02112025.pkl')
-        #indices = joblib.load('/home/mariacar/nese/cas9_pncc_datasets_test/subset_mid_hnh_20k.pkl') #job149_run_data_filtered_label35inds_equalsize.pkl')  #subset_mid_hnh_20k.pkl') #subset_mid_down_hnh_2814.pkl') 
-        #total_indices = len(indices)
-        #print(f"Total number of indices: {total_indices}")  EDIT CLASS BOUNDARIES WHEN NOT WORKING WITH HOMOGENEOUS SUBSETS
-
-        #class_boundaries = {
-         #   1: total_indices // 3, 
-         #   0: total_indices // 3, 
-          #  2: total_indices - 2 * (total_indices // 3)  # The remainder goes to class 2
-      #  }
-
-        #CLASS BOUNDARIES NOT DEFINED BY PKL FILE
-        class_boundaries = {
-                 1: 371895, 
-                 0: 848603 - 371895, 
-                 2: 1438743 - 848603   }
-
-
-        class_indices = {}
-        class_start = 0
-
-        for class_name, count in class_boundaries.items():
-            class_end = class_start + count - 1
-            print(f"{class_name} has indices from {class_start} to {class_end}.")
-            class_indices[class_name] = (class_start, class_end)
-            class_start = class_end + 1
-
-        classes = []
-        for class_name, count in class_boundaries.items():
-            classes.extend([class_name] * count)
-            print(f"Class {class_name} has {count} elements.")
-
-
-    #11/27/2024 feeding .csv containing labels from 3DClass (from cryoSPARC)
-    #redefining class boundaries
-
-        # import csv
-        # def load_indices_from_csv(file_path):
-        #     with open(file_path, 'r') as f:
-        #         reader = csv.reader(f)
-        #         next(reader, None)
-        #         indices = [int(row[0]) for row in reader]
-        #     return np.array(indices)
-
-        # class_indices = {}
-        # class_indices[0] = load_indices_from_csv('/home/mariacar/nese/cas9_pncc_datasets_test/class_2bp_indices.csv')
-        # class_indices[1] = load_indices_from_csv('/home/mariacar/nese/cas9_pncc_datasets_test/class_8bp_indices.csv')
-        # class_indices[2] = load_indices_from_csv('/home/mariacar/nese/cas9_pncc_datasets_test/class_14bp_indices.csv')
-
-        # class_index_ranges = {}
-        # class_start = 0
-        # for class_id, indices in class_indices.items():
-        #     count = len(indices)  # Count the number of particles in each class
-        #     class_end = class_start + count - 1
-        #     print(f"Class {class_id} has indices from {class_start} to {class_end}.")
-        #     class_index_ranges[class_id] = (class_start, class_end)
-        #     class_start = class_end + 1
-
-        # classes = []
-        # for class_id, indices in class_indices.items():
-        #     count = len(indices)
-        #     classes.extend([class_id] * count)  # Add class_id for each particle
-        #     print(f"Class {class_id} has {count} elements.")
-    ###
-        #generate labels
-        means = [0, 0.5, 1]
-        std_devs = [0, 0, 0] #[0.033, 0.033, 0.033] #for noncontig,,, [0.1, 0.1, 0.1] #for coop
-        labels = np.array([np.random.normal(means[cls], std_devs[cls]) for cls in classes], dtype=np.float32)
-
-        # from datetime import datetime
-        # folder_name = 'labels'
-        # timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        # folder_name = f"{folder_name}_{timestamp}"
-        # current_directory = os.getcwd()
-        # folder_path = os.path.join(current_directory, folder_name)
-        # if not os.path.exists(folder_path):
-        #     os.makedirs(folder_path)
-        #     print(f"Folder '{folder_name}' created.")
-        # csv_file_path = os.path.join(folder_path, 'labels.csv')
-        # np.savetxt(csv_file_path, labels)
-
-
-
-# Generate different distributions of AIC Classes 
-
-        # num_classes = 3
-        # n_per_class = n // num_classes
-        # remainder = n % num_classes
-        # classes = np.zeros(n, dtype=int)
-
-        # start_index = 0
-        # for i in range(num_classes):
-        #     end_index = start_index + n_per_class + (1 if i < remainder else 0)
-        #     classes[start_index:end_index] = i
-        #     start_index = end_index
-
-        # counts = [n_per_class + (1 if i < remainder else 0) for i in range(num_classes)]
-        # for i, count in enumerate(counts):
-        #     print(f"Class {i}: {count} images")
-
-        # proportions_class0 = [0.47, 0.33, 0.20]
-        # proportions_class1 = [0.33, 0.33, 0.33]
-        # proportions_class2 = [0.2, 0.33, 0.47]
-
-        # class0_count = counts[0]
-        # class1_count = counts[1]
-        # class2_count = counts[2]
-
-        # class0_dist_counts = [int(proportions_class0[i] * class0_count) for i in range(3)]
-        # class0_dist_counts[2] = class0_count - sum(class0_dist_counts[:2])  
-
-        # class1_dist_counts = [int(proportions_class1[i] * class1_count) for i in range(3)]
-        # class1_dist_counts[2] = class1_count - sum(class1_dist_counts[:2])  
-
-        # class2_dist_counts = [int(proportions_class2[i] * class2_count) for i in range(3)]
-        # class2_dist_counts[2] = class2_count - sum(class2_dist_counts[:2])  
-
-        # #3 populations at timepoint/class 0
-        # class0_labels_1 = np.random.normal(0, 0.1, class0_dist_counts[0])
-        # class0_labels_2 = np.random.normal(0.5, 0.1, class0_dist_counts[1])
-        # class0_labels_3 = np.random.normal(1, 0.1, class0_dist_counts[2])
-
-        # #3 populations at timepoint/class 1
-        # class1_labels_1 = np.random.normal(0, 0.1, class1_dist_counts[0])
-        # class1_labels_2 = np.random.normal(0.5, 0.1, class1_dist_counts[1])
-        # class1_labels_3 = np.random.normal(1, 0.1, class1_dist_counts[2])
-
-        # #3 populations at timepoint/class 2
-        # class2_labels_1 = np.random.normal(0, 0.1, class2_dist_counts[0])
-        # class2_labels_2 = np.random.normal(0.5, 0.1, class2_dist_counts[1])
-        # class2_labels_3 = np.random.normal(1, 0.1, class2_dist_counts[2])
-
-        # class0_labels = np.concatenate([class0_labels_1, class0_labels_2, class0_labels_3])
-        # np.random.shuffle(class0_labels) 
-
-        # class1_labels = np.concatenate([class1_labels_1, class1_labels_2, class1_labels_3])
-        # np.random.shuffle(class1_labels)
-
-        # class2_labels = np.concatenate([class2_labels_1, class2_labels_2, class2_labels_3])
-        # np.random.shuffle(class2_labels)
-
-        # labels = np.zeros(n, dtype=np.float32)
-        # labels[classes == 0] = class0_labels
-        # labels[classes == 1] = class1_labels
-        # labels[classes == 2] = class2_labels
-
-        #print(len(labels))
-        return labels
-    
 
 class ArraySource(ImageSource):
     """A source that is consults an in-memory Numpy array for data.
@@ -427,19 +226,20 @@ class ArraySource(ImageSource):
         """
         return self.array[indices, ...]
 
+
 class MRCFileSource(ImageSource):
     """An ImageSource that reads an .mrc/.mrcs particle stack."""
 
     def __init__(
-        self, filepath: str, lazy: bool = True, indices: Optional[np.ndarray] = None):
-
+        self, filepath: str, lazy: bool = True, indices: Optional[np.ndarray] = None
+    ):
         from cryodrgn.mrc import MRCHeader
 
         header = MRCHeader.parse(filepath)
         self.header = header
         self.mrcfile_path = filepath
         self.dtype = header.dtype
-        self.start = 1024 + header.fields["next"]  
+        self.start = 1024 + header.fields["next"]  # start of image data
         self.nz, self.ny, self.nx = (
             header.fields["nz"],
             header.fields["ny"],
@@ -448,7 +248,6 @@ class MRCFileSource(ImageSource):
         assert self.ny == self.nx, "Only square images supported"
         self.size = self.ny * self.nx
         self.stride = self.dtype().itemsize * self.size
-        
 
         super().__init__(
             D=self.ny,
@@ -458,8 +257,7 @@ class MRCFileSource(ImageSource):
             dtype=self.dtype,
             lazy=lazy,
             indices=indices,
-            )
-        
+        )
 
     def _images(
         self,
@@ -506,7 +304,9 @@ class MRCFileSource(ImageSource):
                         f, dtype=self.dtype, count=self.size, offset=offset
                     ).reshape(self.ny, self.nx)
                     data[tgt_index, ...] = _data
+
             return data
+
 
 class _MRCDataFrameSource(ImageSource):
     def __init__(
@@ -527,22 +327,20 @@ class _MRCDataFrameSource(ImageSource):
             )
         else:
             self.df["__mrc_filepath"] = self.df["__mrc_filename"]
-        
+
         # Peek into the first mrc file to get image size
         D = MRCFileSource(self.df["__mrc_filepath"][0]).D
         self._sources = {
             filepath: MRCFileSource(filepath)
             for filepath in self.df["__mrc_filepath"].unique()
         }
-
         super().__init__(
             D=D,
             n=len(self.df),
             max_threads=max_threads,
             lazy=lazy,
             indices=indices,
-            )
-        
+        )
 
     def _images(self, indices: np.ndarray, require_contiguous: bool = False):
         def load_single_mrcs(filepath, df):
@@ -571,6 +369,7 @@ class _MRCDataFrameSource(ImageSource):
                     data[d] = _data[idx, :, :] if _data.ndim == 3 else _data
         return data
 
+
 class StarfileSource(_MRCDataFrameSource):
     def __init__(
         self,
@@ -598,6 +397,7 @@ class StarfileSource(_MRCDataFrameSource):
             indices=indices,
             max_threads=max_threads,
         )
+
 
 class CsSource(_MRCDataFrameSource):
     def __init__(
@@ -629,6 +429,7 @@ class CsSource(_MRCDataFrameSource):
         super().__init__(
             df=df, datadir=datadir, lazy=lazy, indices=indices, max_threads=max_threads
         )
+
 
 class TxtFileSource(_MRCDataFrameSource):
     def __init__(

@@ -1,6 +1,7 @@
 import argparse
 import os
 import pickle
+import joblib
 import sys
 import logging
 from datetime import datetime as dt
@@ -124,6 +125,14 @@ def add_args(parser: argparse.ArgumentParser):
         default=16,
         help="Maximum number of CPU cores for data loading (default: %(default)s)",
     )
+    group.add_argument(
+        "--labels",
+        type=str,
+        required=False,
+        help=".pkl file with labels from preprocess.py",
+    )
+
+
 
     group = parser.add_argument_group("Tilt series parameters")
     group.add_argument(
@@ -512,9 +521,8 @@ def eval_z(
         data, batch_size=batch_size, shuffler_size=shuffler_size, shuffle=False
     )
     for i, minibatch in enumerate(data_generator):
-        ind = minibatch[1]
+        ind = minibatch[-1]
         y = minibatch[0].to(device)
-        label = minibatch[-1].to(device)
         D = lattice.D
         if use_tilt:
             y = y.view(-1, D, D)
@@ -909,6 +917,9 @@ def main(args):
 
     all_newz = []
 
+    labels = joblib.load(args.labels)
+
+
     for epoch in range(start_epoch, num_epochs):
         t2 = dt.now()
         gen_loss_accum = 0
@@ -917,14 +928,13 @@ def main(args):
         new_loss_accum = 0
         batch_it = 0
 
-        for i, minibatch in enumerate(data_generator):  # minibatch: [y, ind, label]
-            ind = minibatch[1].to(device)
+        for i, minibatch in enumerate(data_generator):  
+            ind = minibatch[-1].to(device)
             y = minibatch[0].to(device)
-            label = minibatch[-1].to(device)
+            label = torch.tensor([labels[idx] for idx in ind.cpu().numpy()], dtype=torch.float32).to(device)
             B = len(ind)
             batch_it += B
             global_it = Nparticles * epoch + batch_it
-
             beta = beta_schedule(global_it)
 
             yr = None
