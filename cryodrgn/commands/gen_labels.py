@@ -5,20 +5,16 @@ from cryodrgn import starfile
 import os
 import joblib
 
-
 def starfile_to_dataframe(starfile_path):
     s1 = starfile.Starfile.load(starfile_path)
     return s1.df, s1.headers
 
-
-def main():
-    parser = argparse.ArgumentParser(description="concatenate related star files and assign labels")
-    parser.add_argument('--starfiles', type=str,  nargs='+', help="list of .star files")
-    parser.add_argument('--labels', type=int,  nargs='+', help="list of labels (in same order as star files)")
+def add_args(parser):
+    parser.add_argument('--starfiles', type=str, nargs='+', help="list of .star files")
+    parser.add_argument('--labels', type=int, nargs='+', help="list of labels (in same order as star files)")
     parser.add_argument('--outdir', type=str, required=True, help="output directory to save concat star file and labels.pkl")
 
-    args = parser.parse_args()
-
+def main(args):
     if len(args.starfiles) != len(args.labels):
         raise ValueError("The number of starfiles must match the number of labels.")
 
@@ -36,15 +32,11 @@ def main():
     
     if not os.path.exists(args.outdir):
         os.makedirs(args.outdir)
-            
 
     merged_starfile_path = os.path.join(args.outdir, 'merged.star')
-    merged_starfile = starfile.Starfile(headers, concatenated_df)
+    merged_starfile = starfile.Starfile(headers_list[0], concatenated_df)
     merged_starfile.write(merged_starfile_path)
 
     labels_path = os.path.join(args.outdir, 'labels.pkl')    
     joblib.dump(labels_list, labels_path)
-
-
-if __name__ == "__main__":
-    main()
+    print(f"Starfile and labels have been saved to {args.outdir}")
