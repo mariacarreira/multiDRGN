@@ -486,7 +486,7 @@ def loss_function(
         #z = _model.embed(z)
     #else:
      #   pass
-    #label = label.view(-1, 1) 
+    
     z = z[:, 0]
     new_loss = F.mse_loss(z, label)
 
@@ -521,13 +521,16 @@ def eval_z(
         data, batch_size=batch_size, shuffler_size=shuffler_size, shuffle=False
     )
     for i, minibatch in enumerate(data_generator):
-        ind = minibatch[-1]
+        ind = minibatch[-1].to(device)
         y = minibatch[0].to(device)
+        
         D = lattice.D
         if use_tilt:
             y = y.view(-1, D, D)
             ind = minibatch[1].to(device).view(-1)
         B = len(ind)
+
+        current_labels = label[ind] 
 
         c = None
         if ctf_params is not None:
@@ -551,7 +554,7 @@ def eval_z(
             input_ = (x * c.sign() for x in input_)  # phase flip by the ctf
         _model = unparallelize(model)
         assert isinstance(_model, HetOnlyVAE)
-        z_mu, z_logvar = _model.encode(*input_, label=label)
+        z_mu, z_logvar = _model.encode(*input_, label=current_labels)
         z_mu_all.append(z_mu.detach().cpu().numpy())
         z_logvar_all.append(z_logvar.detach().cpu().numpy())
 
@@ -918,7 +921,6 @@ def main(args):
     all_newz = []
 
     labels = joblib.load(args.labels)
-
 
     for epoch in range(start_epoch, num_epochs):
         t2 = dt.now()

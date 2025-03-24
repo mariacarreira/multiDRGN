@@ -153,7 +153,6 @@ class HetOnlyVAE(nn.Module):
         img = (x.view(x.shape[0], -1) for x in img) #(B, D*D)
         label = label.view(-1, 1)   #(B, 1)
         new_input = torch.cat((*img, label), dim=1) 
-        print(f"new:{new_input.shape}")
         if self.enc_mask is not None:
             img = (x[:, self.enc_mask] for x in img)
         z = self.encoder(new_input)
