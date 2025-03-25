@@ -129,7 +129,7 @@ def add_args(parser: argparse.ArgumentParser):
         "--labels",
         type=str,
         required=False,
-        help=".pkl file with labels from preprocess.py",
+        help=".pkl file with labels from cryodrgn gen_labels",
     )
 
 
@@ -501,7 +501,7 @@ def loss_function(
 
 def eval_z(
     model,
-    label,
+    labels,
     lattice,
     data,
     batch_size,
@@ -521,16 +521,19 @@ def eval_z(
         data, batch_size=batch_size, shuffler_size=shuffler_size, shuffle=False
     )
     for i, minibatch in enumerate(data_generator):
-        ind = minibatch[-1].to(device)
+        ind = minibatch[-1]
         y = minibatch[0].to(device)
-        
+
+        label = labels[ind]
+        assert len(label) == len(ind), f"Label size {len(label)} does not match batch size {len(ind)}"
+
         D = lattice.D
         if use_tilt:
             y = y.view(-1, D, D)
             ind = minibatch[1].to(device).view(-1)
         B = len(ind)
 
-        current_labels = label[ind] 
+
 
         c = None
         if ctf_params is not None:
@@ -554,7 +557,7 @@ def eval_z(
             input_ = (x * c.sign() for x in input_)  # phase flip by the ctf
         _model = unparallelize(model)
         assert isinstance(_model, HetOnlyVAE)
-        z_mu, z_logvar = _model.encode(*input_, label=current_labels)
+        z_mu, z_logvar = _model.encode(*input_, label=label)
         z_mu_all.append(z_mu.detach().cpu().numpy())
         z_logvar_all.append(z_logvar.detach().cpu().numpy())
 
@@ -920,7 +923,7 @@ def main(args):
 
     all_newz = []
 
-    labels = joblib.load(args.labels)
+    labels = torch.tensor(joblib.load(args.labels), dtype=torch.float32, device=device)
 
     for epoch in range(start_epoch, num_epochs):
         t2 = dt.now()
@@ -933,7 +936,8 @@ def main(args):
         for i, minibatch in enumerate(data_generator):  
             ind = minibatch[-1].to(device)
             y = minibatch[0].to(device)
-            label = torch.tensor([labels[idx] for idx in ind.cpu().numpy()], dtype=torch.float32).to(device)
+            label = labels[ind]
+            assert len(label) == len(ind), f"Label size {len(label)} does not match batch size {len(ind)}"
             B = len(ind)
             batch_it += B
             global_it = Nparticles * epoch + batch_it
@@ -1028,7 +1032,7 @@ def main(args):
             with torch.no_grad():
                 z_mu, z_logvar = eval_z(
                     model,
-                    label,
+                    labels,
                     lattice,
                     data,
                     args.batch_size,
@@ -1061,7 +1065,7 @@ def main(args):
     with torch.no_grad():
         z_mu, z_logvar = eval_z(
             model,
-            label,
+            labels,
             lattice,
             data,
             args.batch_size,
