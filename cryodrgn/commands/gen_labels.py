@@ -1,7 +1,7 @@
 import os
 import pandas as pd
 import joblib
-import starfile
+from cryodrgn import starfile
 import argparse
 
 def starfile_to_dataframe(starfile_path):
