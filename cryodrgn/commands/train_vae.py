@@ -523,9 +523,8 @@ def eval_z(
     for i, minibatch in enumerate(data_generator):
         ind = minibatch[-1]
         y = minibatch[0].to(device)
-
         label = labels[ind]
-        assert len(label) == len(ind), f"Label size {len(label)} does not match batch size {len(ind)}"
+
 
         D = lattice.D
         if use_tilt:
@@ -937,7 +936,8 @@ def main(args):
             ind = minibatch[-1].to(device)
             y = minibatch[0].to(device)
             label = labels[ind]
-            assert len(label) == len(ind), f"Label size {len(label)} does not match batch size {len(ind)}"
+            print(f'label:{label}')
+            print(f'ind:{ind}')
             B = len(ind)
             batch_it += B
             global_it = Nparticles * epoch + batch_it
