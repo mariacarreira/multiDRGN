@@ -52,7 +52,7 @@ class HetOnlyVAE(nn.Module):
             self.encoder = ConvEncoder(qdim, zdim * 2)
         elif encode_mode == "resid":
             self.encoder = ResidLinearMLP(
-                16642,
+                lattice.D**2 + 1, #16642,
                 #in_dim #FIX ME
                 qlayers,
                 qdim,
