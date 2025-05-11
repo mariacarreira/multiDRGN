@@ -88,7 +88,7 @@ def add_args(parser):
     return parser
 
 
-def analyze_z1(z, outdir, vg):
+def analyze_z1(z, outdir, vg, workdir, epoch):
     """Plotting and volume generation for 1D z"""
     assert z.shape[1] == 1
     z = z.reshape(-1)
@@ -105,13 +105,88 @@ def analyze_z1(z, outdir, vg):
     plt.xlabel("z")
     plt.savefig(f"{outdir}/z_hist.png")
 
-    ztraj = np.percentile(z, np.linspace(0, 100, 30))  #(5, 95, 10))
+    ztraj = np.percentile(z, np.linspace(5, 95, 10))
     vg.gen_volumes(outdir, ztraj)
+
+    # Make some plots
+    logger.info("Generating plots...")
+
+
+    # Plot learning curves
+    tot_loss = analysis.parse_loss(f"{workdir}/run.log")
+    kld_loss = analysis.parse_kld(f"{workdir}/run.log")
+    gen_loss = analysis.parse_gen_loss(f"{workdir}/run.log")
+    label_loss = analysis.parse_label_loss(f"{workdir}/run.log")
+
+    alpha, beta, mask_sum = analysis.parse_alpha_beta_mask_scalar(f"{workdir}/run.log")
+
+    plt.figure(figsize=(4, 4))
+    plt.plot(kld_loss)
+    plt.xlabel("Epoch")
+    plt.ylabel("KLD")
+    plt.axvline(x=epoch, linestyle="--", color="black", label=f"Epoch {epoch}")
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(f"{outdir}/KLD_epoch{epoch}.png")
+    plt.close()
+
+    plt.figure(figsize=(4, 4))
+    plt.plot((beta*(1-alpha)*np.array(kld_loss))/mask_sum)
+    plt.xlabel("Epoch")
+    plt.ylabel("Weighted KLD")
+    plt.axvline(x=epoch, linestyle="--", color="black", label=f"Epoch {epoch}")
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(f"{outdir}/weighted_KLD_epoch{epoch}.png")
+    plt.close()
+
+
+    plt.figure(figsize=(4, 4))
+    plt.plot(label_loss)
+    plt.xlabel("Epoch")
+    plt.ylabel("Label loss")
+    plt.axvline(x=epoch, linestyle="--", color="black", label=f"Epoch {epoch}")
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(f"{outdir}/label_loss{epoch}.png")
+    plt.close()
+
+    plt.figure(figsize=(4, 4))
+    plt.plot((beta*alpha*label_loss)/mask_sum)
+    plt.xlabel("Epoch")
+    plt.ylabel("Weighted label loss")
+    plt.axvline(x=epoch, linestyle="--", color="black", label=f"Epoch {epoch}")
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(f"{outdir}/weighted_label_loss{epoch}.png")
+    plt.close()
+
+
+    plt.figure(figsize=(4, 4))
+    plt.plot(gen_loss, label='gen_loss')
+    plt.xlabel("Epoch")
+    plt.ylabel("Generative loss")
+    plt.axvline(x=epoch, linestyle="--", color="black", label=f"Epoch {epoch}")
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(f"{outdir}/gen_loss{epoch}.png")
+    plt.close()
+
+
+    plt.figure(figsize=(4, 4))
+    plt.plot(tot_loss, label='total_loss')
+    plt.xlabel("Epoch")
+    plt.ylabel("Total loss")
+    plt.axvline(x=epoch, linestyle="--", color="black", label=f"Epoch {epoch}")
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(f"{outdir}/total_loss{epoch}.png")
+    plt.close()
+
 
 
 def analyze_zN(
-    z, outdir, vg, workdir, epoch, skip_umap=False, num_pcs=2, num_ksamples=20
-):
+    z, outdir, vg, workdir, epoch, skip_umap=False, num_pcs=2, num_ksamples=20):
     zdim = z.shape[1]
 
     # Principal component analysis
@@ -146,17 +221,78 @@ def analyze_zN(
     # Make some plots
     logger.info("Generating plots...")
 
-    # Plot learning curve
-    loss = analysis.parse_loss(f"{workdir}/run.log")
+    # Plot learning curves
+    tot_loss = analysis.parse_loss(f"{workdir}/run.log")
+    kld_loss = analysis.parse_kld(f"{workdir}/run.log")
+    gen_loss = analysis.parse_gen_loss(f"{workdir}/run.log")
+    label_loss = analysis.parse_label_loss(f"{workdir}/run.log")
+
+    alpha, beta, mask_sum = analysis.parse_alpha_beta_mask_scalar(f"{workdir}/run.log")
+
     plt.figure(figsize=(4, 4))
-    plt.plot(loss)
+    plt.plot(kld_loss)
     plt.xlabel("Epoch")
-    plt.ylabel("Loss")
+    plt.ylabel("KLD")
     plt.axvline(x=epoch, linestyle="--", color="black", label=f"Epoch {epoch}")
     plt.legend()
     plt.tight_layout()
-    plt.savefig(f"{outdir}/learning_curve_epoch{epoch}.png")
+    plt.savefig(f"{outdir}/KLD_epoch{epoch}.png")
     plt.close()
+
+    plt.figure(figsize=(4, 4))
+    plt.plot((beta*(1-alpha)*np.array(kld_loss))/mask_sum)
+    plt.xlabel("Epoch")
+    plt.ylabel("Weighted KLD")
+    plt.axvline(x=epoch, linestyle="--", color="black", label=f"Epoch {epoch}")
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(f"{outdir}/weighted_KLD_epoch{epoch}.png")
+    plt.close()
+
+
+    plt.figure(figsize=(4, 4))
+    plt.plot(label_loss)
+    plt.xlabel("Epoch")
+    plt.ylabel("Label loss")
+    plt.axvline(x=epoch, linestyle="--", color="black", label=f"Epoch {epoch}")
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(f"{outdir}/label_loss{epoch}.png")
+    plt.close()
+
+    plt.figure(figsize=(4, 4))
+    plt.plot((beta*alpha*label_loss)/mask_sum)
+    plt.xlabel("Epoch")
+    plt.ylabel("Weighted label loss")
+    plt.axvline(x=epoch, linestyle="--", color="black", label=f"Epoch {epoch}")
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(f"{outdir}/weighted_label_loss{epoch}.png")
+    plt.close()
+
+
+    plt.figure(figsize=(4, 4))
+    plt.plot(gen_loss, label='gen_loss')
+    plt.xlabel("Epoch")
+    plt.ylabel("Generative loss")
+    plt.axvline(x=epoch, linestyle="--", color="black", label=f"Epoch {epoch}")
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(f"{outdir}/gen_loss{epoch}.png")
+    plt.close()
+
+
+    plt.figure(figsize=(4, 4))
+    plt.plot(tot_loss, label='total_loss')
+    plt.xlabel("Epoch")
+    plt.ylabel("Total loss")
+    plt.axvline(x=epoch, linestyle="--", color="black", label=f"Epoch {epoch}")
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(f"{outdir}/total_loss{epoch}.png")
+    plt.close()
+
+
 
     def plt_pc_labels(x=0, y=1):
         plt.xlabel(f"PC{x+1} ({pca.explained_variance_ratio_[x]:.2f})")
@@ -480,7 +616,7 @@ def main(args):
     vg = VolumeGenerator(weights, cfg, vol_args, skip_vol=args.skip_vol)
 
     if zdim == 1:
-        analyze_z1(z, outdir, vg)
+        analyze_z1(z, outdir, vg, workdir, epoch)
     else:
         analyze_zN(
             z,
@@ -490,8 +626,7 @@ def main(args):
             epoch,
             skip_umap=args.skip_umap,
             num_pcs=args.pc,
-            num_ksamples=args.ksample,
-        )
+            num_ksamples=args.ksample        )
 
     # create demonstration Jupyter notebooks from templates if they don't already exist
     cfg = config.load(cfg)

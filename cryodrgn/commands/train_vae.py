@@ -256,6 +256,11 @@ def add_args(parser: argparse.ArgumentParser):
         default=3e-4,
         help="Learning rate for pose optimizer (default: %(default)s)",
     )
+    group.add_argument(
+        "--alpha", type=float,
+        default=1,
+        help="Choice of alpha constant",
+    )
 
     group = parser.add_argument_group("Encoder Network")
     group.add_argument(
@@ -353,6 +358,7 @@ def train_batch(
     rot,
     trans,
     optim,
+    alpha,
     beta,
     beta_control=None,
     ctf_params=None,
@@ -370,7 +376,7 @@ def train_batch(
     if scaler is not None:
         with torch.cuda.amp.autocast_mode.autocast():
             z_mu, z_logvar, z, y_recon, mask = run_batch(model, lattice, y, label, rot, ntilts, ctf_params, yr)
-            newz, loss, gen_loss, kld, new_loss = loss_function(
+            newz, loss, gen_loss, kld, new_loss, mask_sum  = loss_function(
                 model,
                 z_mu,
                 z_logvar,
@@ -380,6 +386,7 @@ def train_batch(
                 ntilts,
                 y_recon,
                 mask,
+                alpha,
                 beta,
                 beta_control,
                 dose_filters,
@@ -389,8 +396,8 @@ def train_batch(
         z_mu, z_logvar, z, y_recon, mask = run_batch(
             model, lattice, y, label, rot, ntilts, ctf_params, yr
         )
-        newz, loss, gen_loss, kld, new_loss = loss_function(
-            model, z_mu, z_logvar, z, label, y, ntilts, y_recon, mask, beta, beta_control, dose_filters
+        newz, loss, gen_loss, kld, new_loss, mask_sum  = loss_function(
+            model, z_mu, z_logvar, z, label, y, ntilts, y_recon, mask, alpha, beta, beta_control, dose_filters
         )
     if use_amp:
         if scaler is not None:  # torch mixed precision
@@ -405,7 +412,7 @@ def train_batch(
         loss.backward()
         optim.step()
 
-    return newz, loss.item(), gen_loss.item(), kld.item(), new_loss.item()
+    return newz, loss.item(), gen_loss.item(), kld.item(), new_loss.item(), mask_sum
 
 
 def preprocess_input(y, lattice, trans):
@@ -460,6 +467,7 @@ def loss_function(
     ntilts: Optional[int],
     y_recon,
     mask,
+    alpha:float,
     beta: float,
     beta_control=None,
     dose_filters=None,
@@ -490,13 +498,13 @@ def loss_function(
     z = z[:, 0]
     new_loss = F.mse_loss(z, label)
 
-    # total loss
-    alpha = 1
+    mask_sum = mask.sum().float() #print(f'mask_sum: {mask.sum().float()}, alpha: {alpha}, beta: {beta}')
+
     if beta_control is None:
         loss = gen_loss + beta * (((1-alpha)* kld) + (alpha*new_loss))/ mask.sum().float()
     else:
         loss = gen_loss + beta_control * beta * (((1-alpha)* kld) + (alpha*new_loss))/ mask.sum().float()
-    return z, loss, gen_loss, kld, new_loss
+    return z, loss, gen_loss, kld, new_loss, mask_sum
 
 
 def eval_z(
@@ -680,6 +688,7 @@ def main(args):
         ), "Need to set beta control weight for schedule {}".format(args.beta)
     
     beta_schedule = get_beta_schedule(args.beta)
+    alpha = args.alpha 
 
     # load index filter
     if args.ind is not None:
@@ -966,7 +975,7 @@ def main(args):
                 rot, tran = posetracker.get_pose(ind)
                 ctf_param = ctf_params[ind] if ctf_params is not None else None
 
-            newz, loss, gen_loss, kld, new_loss = train_batch(
+            newz, loss, gen_loss, kld, new_loss, mask_sum = train_batch(
                 model,
                 lattice,
                 y,
@@ -975,6 +984,7 @@ def main(args):
                 rot,
                 tran,
                 optim,
+                alpha,
                 beta,
                 args.beta_control,
                 ctf_params=ctf_param,
@@ -1000,7 +1010,7 @@ def main(args):
             if batch_it % args.log_interval == 0:
                 logger.info(
                     "# [Train Epoch: {}/{}] [{}/{} particles] gen loss={:.6f}, kld={:.6f}, beta={:.6f}, new_loss={:.6f}, "
-                    "loss={:.6f}".format(
+                    "loss={:.6f}, alpha={:.1f}, mask_sum={:.1f}".format(
                         epoch + 1,
                         num_epochs,
                         batch_it,
@@ -1009,7 +1019,7 @@ def main(args):
                         kld,
                         beta,
                         new_loss,
-                        loss,
+                        loss, alpha, mask_sum
                     )
                 )
         logger.info(

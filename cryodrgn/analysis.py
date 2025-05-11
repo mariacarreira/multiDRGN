@@ -17,6 +17,39 @@ from cryodrgn.commands import eval_vol
 
 logger = logging.getLogger(__name__)
 
+def parse_kld(f: str) -> np.ndarray:
+    """Parse KLD values from run.log"""
+    lines = open(f).readlines()
+    lines = [x for x in lines if "Epoch" in x]
+    regex = r"KLD\s=\s([\d.]+)"  # Capture KLD values
+    matches = [re.search(regex, x) for x in lines]
+    kld_values = []
+    for m in matches:
+        if m:
+            kld_values.append(float(m.group(1)))  # Convert to float
+    return np.asarray(kld_values).astype(np.float32)
+
+def parse_gen_loss(f: str) -> np.ndarray:
+    lines = open(f).readlines()
+    lines = [x for x in lines if "Epoch" in x]
+    regex = r"Average gen loss\s*=\s*([\d.]+)"  
+    matches = [re.search(regex, x) for x in lines]
+    gen_loss_values = []
+    for m in matches:
+        if m:
+            gen_loss_values.append(float(m.group(1))) 
+    return np.asarray(gen_loss_values).astype(np.float32)
+
+def parse_label_loss(f: str) -> np.ndarray:
+    lines = open(f).readlines()
+    lines = [x for x in lines if "Epoch" in x]
+    regex = r"new loss\s*=\s*([\d.]+)"  
+    matches = [re.search(regex, x) for x in lines]
+    new_loss_values = []
+    for m in matches:
+        if m:
+            new_loss_values.append(float(m.group(1))) 
+    return np.asarray(new_loss_values).astype(np.float32)
 
 def parse_loss(f: str) -> np.ndarray:
     """Parse loss from run.log"""
@@ -33,8 +66,29 @@ def parse_loss(f: str) -> np.ndarray:
     return np.asarray(loss).astype(np.float32)
 
 
-# Dimensionality reduction
+def parse_alpha_beta_mask_scalar(f: str):
+    alpha = beta = mask_sum = None
+    with open(f, "r") as file:
+        for line in file:
+            if alpha is None and "alpha" in line:
+                try:
+                    alpha = float(line.split("alpha=")[-1].split()[0].strip(","))
+                except:
+                    pass
+            if beta is None and "beta" in line:
+                try:
+                    beta = float(line.split("beta=")[-1].split()[0].strip(","))
+                except:
+                    pass
+            if mask_sum is None and "mask_sum" in line:
+                try:
+                    mask_sum = float(line.split("mask_sum=")[-1].split()[0].strip(","))
+                except:
+                    pass
+    return alpha, beta, mask_sum
 
+
+# Dimensionality reduction
 
 def run_pca(z: np.ndarray) -> Tuple[np.ndarray, PCA]:
     pca = PCA(z.shape[1])

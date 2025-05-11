@@ -8,34 +8,42 @@ def starfile_to_dataframe(starfile_path):
     s1 = starfile.Starfile.load(starfile_path)
     return s1.df, s1.headers
 
+
 def add_args(parser):
-    parser.add_argument('--starfiles', type=str, nargs='+', help="List of .star (use this or --merged_star)")
-    parser.add_argument('--labels', type=int, nargs='+', help="List of labels (in the same order as classes of particles in .star)")
-    parser.add_argument('--merged_star', type=str, help="Path to a merged .star (use this or --starfiles)")
-    parser.add_argument('--class_boundaries', type=int, nargs='+', help="Class boundaries for label assignment (iif using --merged_star)")
-    parser.add_argument('--outdir', type=str, required=True, help="output directory to save merged .star  and labels.pkl")
+    parser.add_argument('--starfiles', type=str, nargs='+', help="List of .star files (use this or --merged_star)")
+    parser.add_argument('--labels', type=float, nargs='+', help="List of labels (in the same order as classes of particles in .star)")
+    parser.add_argument('--merged_star', type=str, help="Path to a merged .star file (use this or --starfiles)")
+    parser.add_argument('--class_boundaries_file', type=str, help="Path to a text file with class boundaries")
+    parser.add_argument('--outdir', type=str, required=True, help="Output directory to save merged .star and labels.pkl")
 
 def assign_labels_from_boundaries(df, boundaries):
     labels = []
-    for i, boundary in enumerate(boundaries):
-        if i == 0:
-            labels.extend([0] * boundary)
-        else:
-            labels.extend([i] * (boundary - sum(boundaries[:i])))
+    for i, (start, end) in enumerate(boundaries):
+        labels.extend([i] * (end - start))
     if len(labels) != len(df):
-        return labels
+        raise ValueError("Mismatch between total number of labels and rows in the dataframe.")
+    return labels
 
 def main(args):
     if args.merged_star and args.starfiles:
         raise ValueError("Provide either --merged_star or --starfiles.")
 
     if args.merged_star:
-        if not args.class_boundaries:
-            raise ValueError("Class boundaries are required when using --merged_star.")
-        
         df, headers = starfile_to_dataframe(args.merged_star)
-        labels_list = assign_labels_from_boundaries(df, args.class_boundaries)
-        
+
+        if args.class_boundaries_file:
+            with open(args.class_boundaries_file, 'r') as f:
+                boundaries = [list(map(int, line.split())) for line in f.readlines()]
+            labels_list = assign_labels_from_boundaries(df, boundaries)
+        elif args.labels:
+            if len(args.labels) != len(df):
+                raise ValueError("Number of labels must match number of particles in the merged .star file.")
+            labels_list = args.labels
+        else:
+            raise ValueError("For a merged star, provide either --class_boundaries_file or --labels.")
+
+        concatenated_df = df
+
     elif args.starfiles:
         if len(args.starfiles) != len(args.labels):
             raise ValueError("The number of starfiles must match the number of labels.")
