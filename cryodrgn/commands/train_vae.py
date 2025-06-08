@@ -62,7 +62,7 @@ def add_args(parser: argparse.ArgumentParser):
     parser.add_argument(
         "--log-interval",
         type=int,
-        default=1000,
+        default= 100, #1000
         help="Logging interval in N_IMGS (default: %(default)s)",
     )
     parser.add_argument(

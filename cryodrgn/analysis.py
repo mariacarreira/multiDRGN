@@ -55,7 +55,7 @@ def parse_loss(f: str) -> np.ndarray:
     """Parse loss from run.log"""
     lines = open(f).readlines()
     lines = [x for x in lines if "====" in x]
-    regex = "total\sloss\s=\s(\d.\d+)"  # type: ignore  # noqa: W605
+    regex = r"total\sloss\s=\s([\d.]+)"
     matches = [re.search(regex, x) for x in lines]
     loss = []
     for m in matches:
@@ -66,25 +66,32 @@ def parse_loss(f: str) -> np.ndarray:
     return np.asarray(loss).astype(np.float32)
 
 
+
 def parse_alpha_beta_mask_scalar(f: str):
     alpha = beta = mask_sum = None
+    pattern = {
+        "alpha": re.compile(r"alpha\s*=\s*([0-9.eE+-]+)"),
+        "beta": re.compile(r"beta\s*=\s*([0-9.eE+-]+)"),
+        "mask_sum": re.compile(r"mask_sum\s*=\s*([0-9.eE+-]+)")
+    }
+
     with open(f, "r") as file:
         for line in file:
-            if alpha is None and "alpha" in line:
-                try:
-                    alpha = float(line.split("alpha=")[-1].split()[0].strip(","))
-                except:
-                    pass
-            if beta is None and "beta" in line:
-                try:
-                    beta = float(line.split("beta=")[-1].split()[0].strip(","))
-                except:
-                    pass
-            if mask_sum is None and "mask_sum" in line:
-                try:
-                    mask_sum = float(line.split("mask_sum=")[-1].split()[0].strip(","))
-                except:
-                    pass
+            if alpha is None:
+                match = pattern["alpha"].search(line)
+                if match:
+                    alpha = float(match.group(1))
+            if beta is None:
+                match = pattern["beta"].search(line)
+                if match:
+                    beta = float(match.group(1))
+            if mask_sum is None:
+                match = pattern["mask_sum"].search(line)
+                if match:
+                    mask_sum = float(match.group(1))
+            if alpha is not None and beta is not None and mask_sum is not None:
+                break
+
     return alpha, beta, mask_sum
 
 
