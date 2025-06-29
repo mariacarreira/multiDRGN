@@ -376,7 +376,7 @@ def train_batch(
     if scaler is not None:
         with torch.cuda.amp.autocast_mode.autocast():
             z_mu, z_logvar, z, y_recon, mask = run_batch(model, lattice, y, label, rot, ntilts, ctf_params, yr)
-            newz, loss, gen_loss, kld, new_loss, mask_sum  = loss_function(
+            newz, loss, gen_loss, kld, label_loss, mask_sum  = loss_function(
                 model,
                 z_mu,
                 z_logvar,
@@ -396,7 +396,7 @@ def train_batch(
         z_mu, z_logvar, z, y_recon, mask = run_batch(
             model, lattice, y, label, rot, ntilts, ctf_params, yr
         )
-        newz, loss, gen_loss, kld, new_loss, mask_sum  = loss_function(
+        newz, loss, gen_loss, kld, label_loss, mask_sum  = loss_function(
             model, z_mu, z_logvar, z, label, y, ntilts, y_recon, mask, alpha, beta, beta_control, dose_filters
         )
     if use_amp:
@@ -412,7 +412,7 @@ def train_batch(
         loss.backward()
         optim.step()
 
-    return newz, loss.item(), gen_loss.item(), kld.item(), new_loss.item(), mask_sum
+    return newz, loss.item(), gen_loss.item(), kld.item(), label_loss.item(), mask_sum
 
 
 def preprocess_input(y, lattice, trans):
@@ -488,23 +488,16 @@ def loss_function(
         logger.info(z_logvar[0])
         raise RuntimeError("KLD is nan")
     
-    #_model = unparallelize(model)
-    #if z.size(1) != 1:
-         #first dimension of z will correspond to 'time dimension'
-        #z = _model.embed(z)
-    #else:
-     #   pass
-    
     z = z[:, 0]
-    new_loss = F.mse_loss(z, label)
+    label_loss = F.mse_loss(z, label)
 
     mask_sum = mask.sum().float() #print(f'mask_sum: {mask.sum().float()}, alpha: {alpha}, beta: {beta}')
 
     if beta_control is None:
-        loss = gen_loss + beta * (((1-alpha)* kld) + (alpha*new_loss))/ mask.sum().float()
+        loss = gen_loss + beta * (((1-alpha)* kld) + (alpha*label_loss))/ mask.sum().float()
     else:
-        loss = gen_loss + beta_control * beta * (((1-alpha)* kld) + (alpha*new_loss))/ mask.sum().float()
-    return z, loss, gen_loss, kld, new_loss, mask_sum
+        loss = gen_loss + beta_control * beta * (((1-alpha)* kld) + (alpha*label_loss))/ mask.sum().float()
+    return z, loss, gen_loss, kld, label_loss, mask_sum
 
 
 def eval_z(
@@ -938,15 +931,15 @@ def main(args):
         gen_loss_accum = 0
         loss_accum = 0
         kld_accum = 0
-        new_loss_accum = 0
+        label_loss_accum = 0
         batch_it = 0
 
         for i, minibatch in enumerate(data_generator):  
             ind = minibatch[-1].to(device)
             y = minibatch[0].to(device)
             label = labels[ind]
-            print(f'label:{label}')
-            print(f'ind:{ind}')
+            
+           
             B = len(ind)
             batch_it += B
             global_it = Nparticles * epoch + batch_it
@@ -975,7 +968,7 @@ def main(args):
                 rot, tran = posetracker.get_pose(ind)
                 ctf_param = ctf_params[ind] if ctf_params is not None else None
 
-            newz, loss, gen_loss, kld, new_loss, mask_sum = train_batch(
+            newz, loss, gen_loss, kld, label_loss, mask_sum = train_batch(
                 model,
                 lattice,
                 y,
@@ -1004,12 +997,12 @@ def main(args):
             gen_loss_accum += gen_loss * B
             kld_accum += kld * B
             loss_accum += loss * B
-            new_loss_accum += new_loss * B
+            label_loss_accum += label_loss * B
 
 
             if batch_it % args.log_interval == 0:
                 logger.info(
-                    "# [Train Epoch: {}/{}] [{}/{} particles] gen loss={:.6f}, kld={:.6f}, beta={:.6f}, new_loss={:.6f}, "
+                    "# [Train Epoch: {}/{}] [{}/{} particles] gen loss={:.6f}, kld={:.6f}, beta={:.6f}, label_loss={:.6f}, "
                     "loss={:.6f}, alpha={:.1f}, mask_sum={:.1f}".format(
                         epoch + 1,
                         num_epochs,
@@ -1018,16 +1011,16 @@ def main(args):
                         gen_loss,
                         kld,
                         beta,
-                        new_loss,
+                        label_loss,
                         loss, alpha, mask_sum
                     )
                 )
         logger.info(
-            "# =====> Epoch: {} Average gen loss = {:.6}, KLD = {:.6f}, new loss={:.6f}, total loss = {:.6f}; Finished in {}".format(
+            "# =====> Epoch: {} Average gen loss = {:.6}, KLD = {:.6f}, label loss={:.6f}, total loss = {:.6f}; Finished in {}".format(
                 epoch + 1,
                 gen_loss_accum / Nparticles,
                 kld_accum / Nparticles,
-                new_loss_accum / Nparticles,
+                label_loss_accum / Nparticles,
                 loss_accum / Nparticles,
                 dt.now() - t2,
             )

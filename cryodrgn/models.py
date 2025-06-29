@@ -52,8 +52,7 @@ class HetOnlyVAE(nn.Module):
             self.encoder = ConvEncoder(qdim, zdim * 2)
         elif encode_mode == "resid":
             self.encoder = ResidLinearMLP(
-                lattice.D**2 + 1, #16642,
-                #in_dim #FIX ME
+                lattice.D**2 + 1,
                 qlayers,
                 qdim,
                 zdim * 2,
@@ -158,14 +157,6 @@ class HetOnlyVAE(nn.Module):
         z = self.encoder(new_input)
         #z = self.encoder(*img)
         return z[:, : self.zdim], z[:, self.zdim :] 
-    
-
-    def embed(self, z, device='cuda'):
-        #pca = PCA(n_components=1)
-        #y = pca.fit_transform(z.detach().numpy())
-        linear_layer=nn.Linear(z.size(1), 1).to(device)
-        y = linear_layer(z)
-        return torch.tensor(y, dtype=torch.float32)    
 
     def cat_z(self, coords, z) -> Tensor:
         """
