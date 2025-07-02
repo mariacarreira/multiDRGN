@@ -43,7 +43,7 @@ def parse_gen_loss(f: str) -> np.ndarray:
 def parse_label_loss(f: str) -> np.ndarray:
     lines = open(f).readlines()
     lines = [x for x in lines if "Epoch" in x]
-    regex = r"new loss\s*=\s*([\d.]+)"  
+    regex = r"label loss\s*=\s*([\d.]+)"  
     matches = [re.search(regex, x) for x in lines]
     new_loss_values = []
     for m in matches:
