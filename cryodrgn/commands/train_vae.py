@@ -481,7 +481,7 @@ def loss_function(
 
     # latent loss
     kld =  torch.mean(-0.5 * torch.sum( 
-        1 + z_logvar[:, 2:8] - z_mu[:, 2:8].pow(2) - z_logvar[:, 2:8].exp(),
+        1 + z_logvar[..., 1:] - z_mu[..., 1:].pow(2) - z_logvar[..., 1:].exp(),
             dim=1), dim=0)
          
    
