@@ -480,9 +480,11 @@ def loss_function(
     gen_loss = F.mse_loss(y_recon, y)
 
     # latent loss
-    kld = torch.mean(
-        -0.5 * torch.sum(1 + z_logvar - z_mu.pow(2) - z_logvar.exp(), dim=1), dim=0
-    )
+    kld =  torch.mean(-0.5 * torch.sum( 
+        1 + z_logvar[:, 2:8] - z_mu[:, 2:8].pow(2) - z_logvar[:, 2:8].exp(),
+            dim=1), dim=0)
+         
+   
     if torch.isnan(kld):
         logger.info(z_mu[0])
         logger.info(z_logvar[0])
