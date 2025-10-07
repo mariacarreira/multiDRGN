@@ -232,7 +232,13 @@ def add_args(parser: argparse.ArgumentParser):
         "--multigpu",
         action="store_true",
         help="Parallelize training across all detected GPUs",
+    )        
+    group.add_argument(
+        "--alpha", type=float,
+        default=1,
+        help="Choice of alpha constant",
     )
+
 
     group = parser.add_argument_group("Pose SGD")
     group.add_argument(
@@ -256,11 +262,7 @@ def add_args(parser: argparse.ArgumentParser):
         default=3e-4,
         help="Learning rate for pose optimizer (default: %(default)s)",
     )
-    group.add_argument(
-        "--alpha", type=float,
-        default=1,
-        help="Choice of alpha constant",
-    )
+
 
     group = parser.add_argument_group("Encoder Network")
     group.add_argument(
