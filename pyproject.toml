@@ -3,12 +3,12 @@ requires = ["setuptools>=61.0", "setuptools_scm>=6.2"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "cryodrgn"
+name = "multidrgn"
 dynamic = ["version"]
 authors = [
-  { name="Ellen Zhong", email="zhonge@princeton.edu" }
+  { name="Maria Carreira", email="mariacar@mit.edu" }
 ]
-description = "cryoDRGN heterogeneous reconstruction"
+description = "multiDRGN for heterogeneous reconstructions of multiple related datasets"
 readme = "README.md"
 requires-python = ">=3.9,<3.11"
 classifiers = [
@@ -46,14 +46,11 @@ dev = [
 ]
 
 [project.scripts]
-cryodrgn = "cryodrgn.command_line:main_commands"
-cryodrgn_utils = "cryodrgn.command_line:util_commands"
-
-[project.urls]
-"Homepage" = "https://github.com/zhonge/cryodrgn"
+multidrgn = "multidrgn.command_line:main_commands"
+multidrgn_utils = "multidrgn.command_line:util_commands"
 
 [tool.setuptools_scm]
-write_to = "cryodrgn/_version.py"
+write_to = "multidrgn/_version.py"
 
 [tool.setuptools]
 include-package-data = true
@@ -61,7 +58,7 @@ zip-safe = false
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["cryodrgn*"]
+include = ["multidrgn*"]
 
 [tool.pytest.ini_options]
 minversion = "6.0"

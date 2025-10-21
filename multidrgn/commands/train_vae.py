@@ -128,7 +128,7 @@ def add_args(parser: argparse.ArgumentParser):
     group.add_argument(
         "--labels",
         type=str,
-        required=False,
+        required=True,
         help=".pkl file with labels from cryodrgn gen_labels",
     )
 
