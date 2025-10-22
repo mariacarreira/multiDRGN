@@ -2,11 +2,13 @@
 
 ## Documentation
 
-multiDRGN is an updated cryoDRGN framework [ref] to **jointly analyze related cryo-EM datasets**, namely time-resolved EM data. MultiDRGN was developed with the goal of improving the interpretation of the latent space while also improving the resolution of the resulting volume ensembles. To achieve so, we directly incorporate information about the perturbation into the analysis process in the form of labels passed on to the encoder network.
+multiDRGN [ref] leverages the cryoDRGN framework (version 3.3.3) [ref] to **jointly reconstruct the heterogeneity in multiple related cryo-EM datasets**, namely time-resolved EM datasets. 
 
-For more detailed information on the original cryoDRGN framework, we refer the reader to 
+multiDRGN was developed with the goal of improving the interpretability of the latent space. To achieve so, we directly **incorporate information about the perturbation into the reconstruction process in the form of per-dataset labels** passed on to the encoder network, alongside the particle images.
 
-multiDRGN was primarily tested on benchmark datasets of strutural heterogeneity published here [ref]. We are in the processing of testing multiDRGN in other datasets. If you have any that you would like us to train multiDRGN on, feel free to reach out at mariacar@mit.edu.
+multiDRGN was primarily tested on benchmark datasets of strutural heterogeneity [ref]. We are in the processing of testing multiDRGN in other datasets.
+
+For any questions/suggestions, feel free to reach out at mariacar@mit.edu.
 
 
 # add image 
@@ -23,11 +25,29 @@ pip install .
 
 ## Usage
 
-The most significant changes relative to the cryoDRGN framework are in `train_vae`, which now has per-particle labels as input, in addition to particle images. 
+The most significant changes relative to the cryoDRGN framework are in `gen_labels` and `train_vae`.
+
+If your related datasets are in the form of individual star files (recommended), create labels as follows:
 
 ```bash
-cryodrgn train_vae particles.mrcs --poses pose.pkl --ctf ctf.pkl --zdim 8 -n 50 --labels label.pkl -o results 
+multidrgn gen_labels --starfiles dataset1.star dataset2.star --labels [0,1] --outdir labels_results
 ```
+
+If you already have a merged star file with all datasets, run the command below. The class.txt file can be manually generated. An example is included in examples/ above.
+
+```bash
+multidrgn gen_labels --merged_star merged.star --labels [0,1] --class_boundaries_file class.txt --outdir labels_results
+```
+
+```bash
+multidrgn train_vae particles.mrcs --poses pose.pkl --ctf ctf.pkl --zdim 8 -n 50 --labels labels_results/labels.pkl -o results 
+```
+
+Alternatively to run multidrgn `gen_labels`, a .pkl file with labels can be independently generated and provided to multidrgn `train_vae`.
+
+
+All other cryodrgn commands are available in the multiDRGN framework in the form of e.g., multidrgn downsample --args
+
 
 ##References 
 
