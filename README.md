@@ -46,7 +46,11 @@ multidrgn train_vae particles.mrcs --poses pose.pkl --ctf ctf.pkl --zdim 8 -n 50
 Alternatively to run multidrgn `gen_labels`, a .pkl file with labels can be independently generated and provided to multidrgn `train_vae`.
 
 
-All other cryodrgn commands are available in the multiDRGN framework in the form of e.g., multidrgn downsample --args
+All other cryodrgn commands are available in the multiDRGN framework in the form of e.g.
+
+```bash
+multidrgn downsample --args
+```
 
 
 ##References 
