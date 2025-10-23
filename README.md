@@ -30,13 +30,13 @@ The most significant changes relative to the cryoDRGN framework are in `gen_labe
 If your related datasets are in the form of individual star files (recommended), create labels as follows:
 
 ```bash
-multidrgn gen_labels --starfiles dataset1.star dataset2.star --labels [0,1] --outdir labels_results
+multidrgn gen_labels --starfiles dataset1.star dataset2.star --labels 0,1 --outdir labels_results
 ```
 
-If you already have a merged star file with all datasets, run the command below. The class.txt file can be manually generated. An example is included in examples/ above.
+If you already have a merged star file with all datasets, run the command below. Class boundaries define the number of particles from each dataset (same order as labels) in the merged star file.
 
 ```bash
-multidrgn gen_labels --merged_star merged.star --labels [0,1] --class_boundaries_file class.txt --outdir labels_results
+multidrgn gen_labels --merged_star merged.star --labels 0,1 --class_boundaries_file 50 100 --outdir labels_results
 ```
 
 ```bash
