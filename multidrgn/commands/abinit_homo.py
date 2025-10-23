@@ -17,11 +17,11 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from cryodrgn import ctf, dataset, lie_tools, models, utils
-from cryodrgn.mrc import MRCFile
-from cryodrgn.lattice import Lattice
-from cryodrgn.pose_search import PoseSearch
-import cryodrgn.config
+from multidrgn import ctf, dataset, lie_tools, models, utils
+from multidrgn.mrc import MRCFile
+from multidrgn.lattice import Lattice
+from multidrgn.pose_search import PoseSearch
+import multidrgn.config
 
 logger = logging.getLogger(__name__)
 

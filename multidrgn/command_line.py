@@ -13,7 +13,7 @@ import argparse
 import os
 from importlib import import_module
 import re
-import cryodrgn
+import multidrgn
 
 
 def _get_commands(cmd_dir: str, doc_str: str = "") -> None:

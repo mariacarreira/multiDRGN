@@ -23,12 +23,12 @@ import numpy as np
 import torch
 import logging
 
-from cryodrgn import ctf, dataset, fft, utils
-from cryodrgn.mrc import MRCFile
-from cryodrgn.lattice import Lattice
-from cryodrgn.pose import PoseTracker
-from cryodrgn.commands_utils.fsc import calculate_fsc, print_fsc
-from cryodrgn.commands_utils.plot_fsc import create_fsc_plot
+from multidrgn import ctf, dataset, fft, utils
+from multidrgn.mrc import MRCFile
+from multidrgn.lattice import Lattice
+from multidrgn.pose import PoseTracker
+from multidrgn.commands_utils.fsc import calculate_fsc, print_fsc
+from multidrgn.commands_utils.plot_fsc import create_fsc_plot
 
 logger = logging.getLogger(__name__)
 

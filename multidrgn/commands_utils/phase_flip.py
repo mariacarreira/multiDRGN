@@ -5,10 +5,10 @@ import os
 import logging
 import numpy as np
 import torch
-from cryodrgn import ctf, fft
-from cryodrgn.mrc import MRCFile
-from cryodrgn.source import ImageSource
-from cryodrgn.utils import meshgrid_2d
+from multidrgn import ctf, fft
+from multidrgn.mrc import MRCFile
+from multidrgn.source import ImageSource
+from multidrgn.utils import meshgrid_2d
 
 logger = logging.getLogger(__name__)
 

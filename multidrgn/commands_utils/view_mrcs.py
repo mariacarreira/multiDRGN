@@ -5,8 +5,8 @@ import os
 import logging
 import matplotlib.pyplot as plt
 import os.path
-from cryodrgn import analysis, utils
-from cryodrgn.source import ImageSource
+from multidrgn import analysis, utils
+from multidrgn.source import ImageSource
 
 logger = logging.getLogger(__name__)
 

@@ -23,13 +23,13 @@ try:
 except ImportError:
     pass
 
-import cryodrgn
-from cryodrgn import ctf, dataset, models
-from cryodrgn.mrc import MRCFile
-from cryodrgn.lattice import Lattice
-from cryodrgn.pose import PoseTracker
-from cryodrgn.models import DataParallelDecoder, Decoder
-import cryodrgn.config
+import multidrgn
+from multidrgn import ctf, dataset, models
+from multidrgn.mrc import MRCFile
+from multidrgn.lattice import Lattice
+from multidrgn.pose import PoseTracker
+from multidrgn.models import DataParallelDecoder, Decoder
+import multidrgn.config
 
 logger = logging.getLogger(__name__)
 

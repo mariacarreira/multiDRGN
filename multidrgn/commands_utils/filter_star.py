@@ -11,9 +11,9 @@ $ cryodrgn_utils filter_star tilts.star --et --ind good-particles.pkl \
 import argparse
 import os
 import logging
-from cryodrgn import starfile
-from cryodrgn import utils
-from cryodrgn.dataset import TiltSeriesData
+from multidrgn import starfile
+from multidrgn import utils
+from multidrgn.dataset import TiltSeriesData
 
 logger = logging.getLogger(__name__)
 

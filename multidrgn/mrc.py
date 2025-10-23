@@ -6,7 +6,7 @@ from typing import Any, Optional, Tuple, Union
 from typing_extensions import Self
 import numpy as np
 import torch
-from cryodrgn.source import ImageSource
+from multidrgn.source import ImageSource
 
 logger = logging.getLogger(__name__)
 

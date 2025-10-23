@@ -2,7 +2,7 @@ from typing import Optional
 import numpy as np
 import torch
 import logging
-from cryodrgn import utils
+from multidrgn import utils
 
 logger = logging.getLogger(__name__)
 

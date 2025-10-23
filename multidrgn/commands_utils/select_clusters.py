@@ -3,7 +3,7 @@
 import argparse
 import os
 import logging
-from cryodrgn import analysis, utils
+from multidrgn import analysis, utils
 
 logger = logging.getLogger(__name__)
 

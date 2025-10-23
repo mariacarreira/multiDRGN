@@ -12,8 +12,8 @@ import os
 import argparse
 import logging
 import numpy as np
-from cryodrgn.mrc import MRCFile
-from cryodrgn.source import ImageSource
+from multidrgn.mrc import MRCFile
+from multidrgn.source import ImageSource
 
 logger = logging.getLogger(__name__)
 

@@ -17,13 +17,13 @@ try:
 except ImportError:
     pass
 
-import cryodrgn
-from cryodrgn import __version__, ctf, dataset
-from cryodrgn.beta_schedule import get_beta_schedule
-from cryodrgn.lattice import Lattice
-from cryodrgn.models import HetOnlyVAE, unparallelize
-from cryodrgn.pose import PoseTracker
-import cryodrgn.config
+import multidrgn
+from multidrgn import __version__, ctf, dataset
+from multidrgn.beta_schedule import get_beta_schedule
+from multidrgn.lattice import Lattice
+from multidrgn.models import HetOnlyVAE, unparallelize
+from multidrgn.pose import PoseTracker
+import multidrgn.config
 
 logger = logging.getLogger(__name__)
 

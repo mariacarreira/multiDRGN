@@ -12,10 +12,10 @@ import os
 import numpy as np
 import pandas as pd
 import logging
-from cryodrgn import utils
-from cryodrgn.source import ImageSource, StarfileSource
-from cryodrgn.starfile import Starfile
-from cryodrgn.mrc import MRCHeader
+from multidrgn import utils
+from multidrgn.source import ImageSource, StarfileSource
+from multidrgn.starfile import Starfile
+from multidrgn.mrc import MRCHeader
 
 logger = logging.getLogger(__name__)
 

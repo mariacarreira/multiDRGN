@@ -11,8 +11,8 @@ $ cryodrgn_utils invert_contrast vol_000.mrc -o outputs/vol-inv.mrc
 import os
 import argparse
 import logging
-from cryodrgn.mrc import MRCFile
-from cryodrgn.source import ImageSource
+from multidrgn.mrc import MRCFile
+from multidrgn.source import ImageSource
 
 logger = logging.getLogger(__name__)
 

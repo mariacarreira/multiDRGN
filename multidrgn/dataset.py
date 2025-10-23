@@ -5,9 +5,9 @@ import logging
 import torch
 from torch.utils import data
 from typing import Optional, Tuple, Union
-from cryodrgn import fft, starfile
-from cryodrgn.source import ImageSource
-from cryodrgn.utils import window_mask
+from multidrgn import fft, starfile
+from multidrgn.source import ImageSource
+from multidrgn.utils import window_mask
 
 from torch.utils.data import DataLoader
 from torch.utils.data.sampler import BatchSampler, RandomSampler, SequentialSampler

@@ -19,9 +19,9 @@ from datetime import datetime as dt
 import logging
 import numpy as np
 import torch
-from cryodrgn import config
-from cryodrgn.mrc import MRCFile
-from cryodrgn.models import HetOnlyVAE
+from multidrgn import config
+from multidrgn.mrc import MRCFile
+from multidrgn.models import HetOnlyVAE
 
 logger = logging.getLogger(__name__)
 

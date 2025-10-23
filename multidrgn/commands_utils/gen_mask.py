@@ -12,8 +12,8 @@ import argparse
 import logging
 import numpy as np
 from scipy.ndimage import distance_transform_edt, binary_dilation
-from cryodrgn.mrc import MRCFile
-from cryodrgn.commands.analyze_landscape import view_slices
+from multidrgn.mrc import MRCFile
+from multidrgn.commands.analyze_landscape import view_slices
 
 logger = logging.getLogger(__name__)
 

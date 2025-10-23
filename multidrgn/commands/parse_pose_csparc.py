@@ -6,7 +6,7 @@ import pickle
 import logging
 import numpy as np
 import torch
-from cryodrgn import lie_tools
+from multidrgn import lie_tools
 
 logger = logging.getLogger(__name__)
 

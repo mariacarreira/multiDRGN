@@ -3,8 +3,8 @@ import os.path
 import sys
 from typing import Optional
 import warnings
-import cryodrgn
-from cryodrgn import utils
+import multidrgn
+from multidrgn import utils
 
 
 def load(config):

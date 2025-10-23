@@ -13,7 +13,7 @@ from sklearn.decomposition import PCA
 from sklearn.manifold import TSNE
 from sklearn.mixture import GaussianMixture
 from typing import Optional, Union, Tuple, List
-from cryodrgn.commands import eval_vol
+from multidrgn.commands import eval_vol
 
 logger = logging.getLogger(__name__)
 

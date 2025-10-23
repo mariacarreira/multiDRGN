@@ -7,9 +7,9 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torch.nn.parameter import Parameter
 from torch.nn.parallel import DataParallel
-from cryodrgn import fft, lie_tools, utils
-import cryodrgn.config
-from cryodrgn.lattice import Lattice
+from multidrgn import fft, lie_tools, utils
+import multidrgn.config
+from multidrgn.lattice import Lattice
 from sklearn.decomposition import PCA
 
 Norm = Sequence[Any]  # mean, std

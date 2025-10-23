@@ -12,7 +12,7 @@ import argparse
 import pickle
 import numpy as np
 from scipy.spatial.distance import cdist
-from cryodrgn import analysis
+from multidrgn import analysis
 
 
 def add_args(parser: argparse.ArgumentParser) -> None:

@@ -16,7 +16,7 @@ import os
 import pickle
 import logging
 import numpy as np
-from cryodrgn import starfile, utils
+from multidrgn import starfile, utils
 
 logger = logging.getLogger(__name__)
 

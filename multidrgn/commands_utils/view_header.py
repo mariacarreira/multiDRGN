@@ -3,7 +3,7 @@
 import argparse
 from pprint import pprint
 import logging
-from cryodrgn.mrc import MRCHeader
+from multidrgn.mrc import MRCHeader
 
 logger = logging.getLogger(__name__)
 

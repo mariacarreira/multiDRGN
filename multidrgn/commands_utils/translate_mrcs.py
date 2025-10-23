@@ -5,9 +5,9 @@ import os
 import logging
 import matplotlib.pyplot as plt
 import numpy as np
-from cryodrgn import fft, utils
-from cryodrgn.mrc import MRCFile
-from cryodrgn.source import ImageSource
+from multidrgn import fft, utils
+from multidrgn.mrc import MRCFile
+from multidrgn.source import ImageSource
 
 logger = logging.getLogger(__name__)
 

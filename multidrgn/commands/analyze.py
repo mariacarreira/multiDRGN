@@ -22,8 +22,8 @@ import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 import seaborn as sns
-import cryodrgn
-from cryodrgn import analysis, utils, config
+import multidrgn
+from multidrgn import analysis, utils, config
 
 logger = logging.getLogger(__name__)
 

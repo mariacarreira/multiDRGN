@@ -10,7 +10,7 @@ $ cryodrgn direct_traversal zvals.pkl --anchors anchors.txt -n 3 --loop -o
 import os
 import argparse
 import numpy as np
-from cryodrgn import utils
+from multidrgn import utils
 
 
 def add_args(parser: argparse.ArgumentParser) -> None:

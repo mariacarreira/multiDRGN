@@ -18,10 +18,10 @@ from matplotlib.colors import ListedColormap
 from scipy.ndimage import binary_dilation
 from sklearn.cluster import AgglomerativeClustering
 from sklearn.decomposition import PCA
-from cryodrgn import analysis, utils
-from cryodrgn.mrc import MRCFile
-from cryodrgn.source import ImageSource
-import cryodrgn.config
+from multidrgn import analysis, utils
+from multidrgn.mrc import MRCFile
+from multidrgn.source import ImageSource
+import multidrgn.config
 
 logger = logging.getLogger(__name__)
 

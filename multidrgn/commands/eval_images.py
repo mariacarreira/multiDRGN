@@ -17,10 +17,10 @@ from datetime import datetime as dt
 import logging
 import numpy as np
 import torch
-from cryodrgn import config, ctf, dataset
-from cryodrgn.commands.train_vae import loss_function, preprocess_input, run_batch
-from cryodrgn.models import HetOnlyVAE
-from cryodrgn.pose import PoseTracker
+from multidrgn import config, ctf, dataset
+from multidrgn.commands.train_vae import loss_function, preprocess_input, run_batch
+from multidrgn.models import HetOnlyVAE
+from multidrgn.pose import PoseTracker
 
 logger = logging.getLogger(__name__)
 

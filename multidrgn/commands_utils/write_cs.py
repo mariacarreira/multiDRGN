@@ -6,8 +6,8 @@ import argparse
 import os
 import numpy as np
 import logging
-from cryodrgn import utils
-from cryodrgn.source import ImageSource
+from multidrgn import utils
+from multidrgn.source import ImageSource
 
 logger = logging.getLogger(__name__)
 

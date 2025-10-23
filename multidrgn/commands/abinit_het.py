@@ -24,13 +24,13 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torch.nn.parallel import DataParallel
 from typing import Union
-from cryodrgn import ctf, dataset, lie_tools, utils
-from cryodrgn.beta_schedule import LinearSchedule, get_beta_schedule
-import cryodrgn.config
-from cryodrgn.lattice import Lattice
-from cryodrgn.losses import EquivarianceLoss
-from cryodrgn.models import HetOnlyVAE, unparallelize
-from cryodrgn.pose_search import PoseSearch
+from multidrgn import ctf, dataset, lie_tools, utils
+from multidrgn.beta_schedule import LinearSchedule, get_beta_schedule
+import multidrgn.config
+from multidrgn.lattice import Lattice
+from multidrgn.losses import EquivarianceLoss
+from multidrgn.models import HetOnlyVAE, unparallelize
+from multidrgn.pose_search import PoseSearch
 
 logger = logging.getLogger(__name__)
 

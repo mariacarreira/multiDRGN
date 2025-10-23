@@ -14,9 +14,9 @@ import numpy as np
 import pandas as pd
 import torch
 from typing import Optional
-from cryodrgn import fft
-from cryodrgn.source import ImageSource
-from cryodrgn.commands_utils.plot_fsc import create_fsc_plot
+from multidrgn import fft
+from multidrgn.source import ImageSource
+from multidrgn.commands_utils.plot_fsc import create_fsc_plot
 
 logger = logging.getLogger(__name__)
 

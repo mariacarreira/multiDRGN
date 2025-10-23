@@ -5,7 +5,7 @@ import os
 import pickle
 import logging
 import numpy as np
-from cryodrgn import ctf
+from multidrgn import ctf
 
 logger = logging.getLogger(__name__)
 

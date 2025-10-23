@@ -13,10 +13,10 @@ from torch.utils.data.dataloader import default_collate
 import torch.optim as optim
 from sklearn.model_selection import train_test_split
 from torch.utils.data import Dataset, DataLoader
-import cryodrgn
-from cryodrgn import config, utils
-from cryodrgn.models import HetOnlyVAE, ResidLinearMLP
-from cryodrgn.source import ImageSource
+import multidrgn
+from multidrgn import config, utils
+from multidrgn.models import HetOnlyVAE, ResidLinearMLP
+from multidrgn.source import ImageSource
 
 logger = logging.getLogger(__name__)
 

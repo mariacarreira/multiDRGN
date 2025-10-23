@@ -26,7 +26,7 @@ from matplotlib.widgets import LassoSelector, RadioButtons
 from matplotlib.path import Path as PlotPath
 from scipy.spatial.transform import Rotation as RR
 
-from cryodrgn import analysis, utils
+from multidrgn import analysis, utils
 
 logger = logging.getLogger(__name__)
 

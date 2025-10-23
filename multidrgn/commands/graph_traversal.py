@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 from heapq import heappop, heappush
 import torch
-from cryodrgn.commands.direct_traversal import parse_anchors
+from multidrgn.commands.direct_traversal import parse_anchors
 
 logger = logging.getLogger(__name__)
 
