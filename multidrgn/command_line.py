@@ -27,7 +27,7 @@ def _get_commands(cmd_dir: str, doc_str: str = "") -> None:
     """
     parser = argparse.ArgumentParser(description=doc_str)
     parser.add_argument(
-        "--version", action="version", version="cryoDRGN " + cryodrgn.__version__
+        "--version", action="version", version="multiDRGN " + multidrgn.__version__
     )
 
     subparsers = parser.add_subparsers(title="Choose a command")
@@ -39,7 +39,7 @@ def _get_commands(cmd_dir: str, doc_str: str = "") -> None:
     # use to mark a module in these directories as added to the command namespace
     for module_file in module_files:
         if module_file != "__init__.py" and module_file[-3:] == ".py":
-            module_name = ".".join(["cryodrgn", dir_lbl, module_file[:-3]])
+            module_name = ".".join(["multidrgn", dir_lbl, module_file[:-3]])
             module = import_module(module_name)
 
             if hasattr(module, "add_args"):
@@ -64,16 +64,16 @@ def _get_commands(cmd_dir: str, doc_str: str = "") -> None:
 
 
 def main_commands():
-    """Primary commands installed with cryoDRGN as `cryodrgn <cmd_module_name>."""
+    """Primary commands installed with multiDRGN as `multidrgn <cmd_module_name>."""
     _get_commands(
         cmd_dir=os.path.join(os.path.dirname(__file__), "commands"),
-        doc_str="Commands installed with cryoDRGN",
+        doc_str="Commands installed with multioDRGN",
     )
 
 
 def util_commands():
-    """Utility commands installed with cryoDRGN as `cryodrgn_utils <cmd_module_name>."""
+    """Utility commands installed with multiDRGN as `multidrgn_utils <cmd_module_name>."""
     _get_commands(
         cmd_dir=os.path.join(os.path.dirname(__file__), "commands_utils"),
-        doc_str="Utility commands installed with cryoDRGN",
+        doc_str="Utility commands installed with multiDRGN",
     )
