@@ -6,7 +6,7 @@ import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 
-from cryodrgn import analysis
+from multidrgn import analysis
 
 
 def parse_args():

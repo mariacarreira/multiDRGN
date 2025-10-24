@@ -8,7 +8,7 @@ import numpy as np
 from scipy.spatial.distance import cdist
 from sklearn.decomposition import PCA
 
-from cryodrgn import analysis
+from multidrgn import analysis
 
 
 def parse_args():
