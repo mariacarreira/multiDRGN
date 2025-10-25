@@ -31,7 +31,7 @@ def save(config: dict, filename: Optional[str] = None, folder: Optional[str] = N
 
     # Add extra useful information to incoming config dict
     if "version" not in config:
-        config["version"] = cryodrgn.__version__
+        config["version"] = multidrgn.__version__
     if "time" not in config:
         config["time"] = datetime.now()
     if "cmd" not in config:

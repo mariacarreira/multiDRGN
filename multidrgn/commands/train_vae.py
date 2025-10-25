@@ -129,7 +129,7 @@ def add_args(parser: argparse.ArgumentParser):
         "--labels",
         type=str,
         required=True,
-        help=".pkl file with labels from cryodrgn gen_labels",
+        help=".pkl file with labels",
     )
 
 
@@ -629,7 +629,7 @@ def save_config(args, dataset, lattice, model, out_config):
         dataset_args=dataset_args, lattice_args=lattice_args, model_args=model_args
     )
     config["seed"] = args.seed
-    cryodrgn.config.save(config, out_config)
+    multidrgn.config.save(config, out_config)
 
 
 def get_latest(args):
@@ -660,7 +660,7 @@ def main(args):
     if args.load == "latest":
         args = get_latest(args)
     logger.info(" ".join(sys.argv))
-    logger.info(f"cryoDRGN {__version__}")
+    logger.info(f"multiDRGN {__version__}")
     logger.info(args)
 
     # set the random seed
@@ -767,7 +767,7 @@ def main(args):
         if args.ind is not None:
             ctf_params = ctf_params[ind, ...]
         assert ctf_params.shape == (Nimg, 8)
-        if args.encode_mode == "tilt":  # TODO: Parse this in cryodrgn parse_ctf_star
+        if args.encode_mode == "tilt":  
             ctf_params = np.concatenate(
                 (ctf_params, data.ctfscalefactor.reshape(-1, 1)), axis=1  # type: ignore
             )
