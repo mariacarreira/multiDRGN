@@ -104,7 +104,7 @@ class HetOnlyVAE(nn.Module):
         Returns:
             HetOnlyVAE instance, Lattice instance
         """
-        cfg = cryodrgn.config.load(config)
+        cfg = multidrgn.config.load(config)
 
         c = cfg["lattice_args"]
         lat = Lattice(c["D"], extent=c["extent"], device=device)
@@ -194,7 +194,7 @@ def load_decoder(config, weights=None, device=None):
 
     Returns a decoder model
     """
-    cfg = cryodrgn.config.load(config)
+    cfg = multidrgn.config.load(config)
     c = cfg["model_args"]
     D = cfg["lattice_args"]["D"]
     activation = {"relu": nn.ReLU, "leaky_relu": nn.LeakyReLU}[c["activation"]]

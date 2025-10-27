@@ -1,15 +1,5 @@
 """Visualize latent space and generate volumes using a trained cryoDRGN model.
 
-Example usages
---------------
-$ cryodrgn analyze 003_abinit-het/ 49
-
-# it is necessary to invert handedness for some datasets
-$ cryodrgn analyze 003_abinit-het/ 99 --invert
-
-# don't run more computationally expensive analyses
-$ cryodrgn analyze 003_abinit-het/ 99 --skip-umap --skip-vol
-
 """
 import argparse
 import os
@@ -30,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 def add_args(parser):
     parser.add_argument(
-        "workdir", type=os.path.abspath, help="Directory with cryoDRGN results"
+        "workdir", type=os.path.abspath, help="Directory with multiDRGN results"
     )
     parser.add_argument(
         "epoch",
@@ -630,11 +620,11 @@ def main(args):
 
     # create demonstration Jupyter notebooks from templates if they don't already exist
     cfg = config.load(cfg)
-    ipynbs = ["cryoDRGN_figures"]
+    ipynbs = ["multiDRGN_figures"]
     if cfg["model_args"]["encode_mode"] == "tilt":
-        ipynbs += ["cryoDRGN_ET_viz"]
+        ipynbs += ["multiDRGN_ET_viz"]
     else:
-        ipynbs += ["cryoDRGN_viz", "cryoDRGN_filtering"]
+        ipynbs += ["multiDRGN_viz", "multiDRGN_filtering"]
 
     for ipynb in ipynbs:
         nb_outfile = os.path.join(outdir, f"{ipynb}.ipynb")
@@ -642,7 +632,7 @@ def main(args):
         if not os.path.exists(nb_outfile):
             logger.info(f"Creating demo Jupyter notebook {nb_outfile}...")
             nb_infile = os.path.join(
-                cryodrgn._ROOT, "templates", f"{ipynb}_template.ipynb"
+                multidrgn._ROOT, "templates", f"{ipynb}_template.ipynb"
             )
             shutil.copyfile(nb_infile, nb_outfile)
         else:
