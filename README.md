@@ -27,20 +27,24 @@ pip install .
 
 The most significant changes relative to the cryoDRGN framework are in `gen_labels` and `train_vae`.
 
-If your related datasets are in the form of individual star files (recommended), create labels as follows:
+To generate labels for each dataset, start by providing either a merged starfile, with all datasets, or individual starfiles:
+
+1. Merged starfile:
 
 ```bash
-multidrgn gen_labels --starfiles dataset1.star dataset2.star --labels 0,1 --outdir labels_results
+multidrgn gen_labels --merged_star merged.star --class_boundaries 1000 2000 3000 --labels 0 1 2 --outdir ./
 ```
 
-If you already have a merged star file with all datasets, run the command below. Class boundaries define the number of particles from each dataset (same order as labels) in the merged star file.
+2. Individual starfiles: 
 
 ```bash
-multidrgn gen_labels --merged_star merged.star --labels 0,1 --class_boundaries_file 50 100 --outdir labels_results
+multidrgn gen_labels --starfiles starfile1.star starfile2.star starfile3.star --labels 0 1 2 --outdir ./
 ```
 
+To train a model:
+
 ```bash
-multidrgn train_vae particles.mrcs --poses pose.pkl --ctf ctf.pkl --zdim 8 -n 50 --labels labels_results/labels.pkl -o results 
+multidrgn train_vae particles.mrcs --poses pose.pkl --ctf ctf.pkl --zdim 8 -n 50 --labels labels.pkl -o results 
 ```
 
 Alternatively to run multidrgn `gen_labels`, a .pkl file with labels can be independently generated and provided to multidrgn `train_vae`.
