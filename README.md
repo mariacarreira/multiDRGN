@@ -56,9 +56,11 @@ multidrgn downsample --args
 ```
 
 
-##References 
+## References 
 
-XX
+Carreira M.V., Kinman L.F., Davis J.H. Leveraging generative modeling to analyze multiple related cryo-EM datasets. *Structural Dynamics* [Abstract](https://doi.org/10.1063/4.0000874). (2025) Manuscript in preparation.
+
+#add
 
 ## License 
 
