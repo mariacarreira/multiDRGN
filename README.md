@@ -2,9 +2,9 @@
 
 ## Documentation
 
-MultiDRGN [ref] leverages the cryoDRGN framework (version 3.3.3) [ref] to **jointly reconstruct the heterogeneity in multiple related cryo-EM datasets**, namely time-resolved EM datasets. 
+MultiDRGN [ref] leverages the cryoDRGN framework (version 3.3.3) [ref] to **jointly reconstruct heterogeneity in multiple related cryo-EM datasets**, namely time-resolved EM datasets. 
 
-MultiDRGN was developed with the goal of improving the interpretability of the latent space of heterogeneous reconstruction tools, wihtout compromising the fidelity of the volume space. To achieve so, we directly **incorporate information about the perturbation into the reconstruction process in the form of per-dataset labels**. Alongside the particle images, the labels are passed on to the encoder network.
+MultiDRGN was developed with the goal of improving the interpretability of the latent space of heterogeneous reconstruction tools, without compromising the fidelity of the volume space. To achieve so, we directly **incorporate information about the perturbation into the reconstruction process in the form of per-dataset labels**. Alongside the particle images, the labels are passed on to the encoder network.
 
 MultiDRGN was primarily tested on benchmark datasets of strutural heterogeneity [ref]. We are in the processing of testing multiDRGN in other real datasets.
 
@@ -28,7 +28,7 @@ pip install .
 
 The most significant changes relative to the cryoDRGN framework are in the `multidrgn gen_labels` and `multidrgn train_vae` commands.
 
-To generate labels for each dataset, use `multidrgn gen_labels`. You can provide either 1. a merged starfile, including particles for all datasets, or 2. individual dataset-specific starfiles:
+To generate labels (floats)  for each dataset, use `multidrgn gen_labels`. You can provide either 1. a merged starfile, including particles for all datasets, or 2. individual dataset-specific starfiles:
 
 1. Merged starfile:
 
