@@ -11,7 +11,7 @@ MultiDRGN was primarily tested on benchmark datasets of strutural heterogeneity 
 For any questions/suggestions, feel free to reach out at mariacar@mit.edu.
 
 
-![alt text](docs/imgs/graphical_abstract.png)
+![alt text](docs/imgs/graphical_abstract.png) #EDIT ME
 
 
 
@@ -28,7 +28,7 @@ pip install .
 
 The most significant changes relative to the cryoDRGN framework are in the `multidrgn gen_labels` and `multidrgn train_vae` commands.
 
-To generate labels (floats)  for each dataset, use `multidrgn gen_labels`. You can provide either 1. a merged starfile, including particles for all datasets, or 2. individual dataset-specific starfiles:
+To generate labels (floats) for each dataset, use `multidrgn gen_labels`. You can provide either 1. a merged starfile, which includes concatenated star files with particles for all datasets, or 2. individual dataset-specific starfiles:
 
 1. Merged starfile:
 
@@ -36,6 +36,9 @@ To generate labels (floats)  for each dataset, use `multidrgn gen_labels`. You c
 multidrgn gen_labels --merged_star merged.star --class_boundaries 1000 2000 3000 --labels 0 1 2 --outdir ./
 ```
 
+Note `class_boundaries` uses 0-based indexing. The boundaries above are for three related datasets, including particles 0-999 (dataset 1), 1000-19999 (dataset 2), and 2000-2999 (dataset 3).
+
+ 
 2. Individual starfiles: 
 
 ```bash
