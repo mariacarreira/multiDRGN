@@ -2,16 +2,13 @@
 
 ## Documentation
 
-MultiDRGN [ref] leverages the cryoDRGN framework (version 3.3.3) [ref] to **jointly reconstruct heterogeneity in multiple related cryo-EM datasets**, namely time-resolved EM datasets. 
+MultiDRGN [1] leverages the cryoDRGN framework (version 3.3.3) [2] to **jointly reconstruct heterogeneity in related cryo-EM datasets** (e.g., time-resolved EM datasets). 
 
-MultiDRGN was developed with the goal of improving the interpretability of the latent space of heterogeneous reconstruction tools, without compromising the fidelity of the volume space. To achieve so, we directly **incorporate information about the perturbation into the reconstruction process in the form of per-dataset labels**. Alongside the particle images, the labels are passed on to the encoder network.
+MultiDRGN was developed with the goal of improving the interpretability of the latent space of heterogeneous reconstruction tools, without compromising the fidelity of the volume space. To achieve so, we directly **incorporate information about the perturbation into the reconstruction process in the form of per-dataset labels**. Both the particle images and labels are passed on to the encoder network.
 
-MultiDRGN was primarily tested on benchmark datasets of strutural heterogeneity [ref]. We are in the processing of testing multiDRGN in other real datasets.
+MultiDRGN was primarily tested on benchmark datasets of strutural heterogeneity [2].
 
 For any questions/suggestions, feel free to reach out at mariacar@mit.edu.
-
-
-![alt text](docs/imgs/graphical_abstract.png) #EDIT ME
 
 
 
@@ -61,9 +58,9 @@ multidrgn downsample --args
 
 ## References 
 
-Carreira M.V., Kinman L.F., Davis J.H. Leveraging generative modeling to analyze multiple related cryo-EM datasets. *Structural Dynamics* [Abstract](https://doi.org/10.1063/4.0000874). (2025) Manuscript in preparation.
+[1] Carreira M.V., Kinman L.F., Davis J.H. Leveraging generative modeling to analyze multiple related cryo-EM datasets. *Structural Dynamics* [Abstract](https://doi.org/10.1063/4.0000874). (2025) Manuscript in preparation.
+[2] Zhong, E. D., Bepler, T., Berger, B. & Davis, J. H. CryoDRGN: reconstruction of heterogeneous cryo-EM structures using neural networks. Nature Methods 18, 176-185 (2021). https://doi.org/10.1038/s41592-020-01049-4
 
-#add
 
 ## License 
 
