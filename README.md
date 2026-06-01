@@ -59,6 +59,7 @@ multidrgn downsample --args
 ## References 
 
 [1] Carreira M.V., Kinman L.F., Davis J.H. Leveraging generative modeling to analyze multiple related cryo-EM datasets. *Structural Dynamics* [Abstract](https://doi.org/10.1063/4.0000874). (2025) Manuscript in preparation.
+
 [2] Zhong, E. D., Bepler, T., Berger, B. & Davis, J. H. CryoDRGN: reconstruction of heterogeneous cryo-EM structures using neural networks. Nature Methods 18, 176-185 (2021). https://doi.org/10.1038/s41592-020-01049-4
 
 
