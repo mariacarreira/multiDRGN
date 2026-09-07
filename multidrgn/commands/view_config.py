@@ -8,7 +8,7 @@ import os.path
 from pprint import pprint
 import logging
 import warnings
-from cryodrgn import utils
+from multidrgn import utils
 
 logger = logging.getLogger(__name__)
 

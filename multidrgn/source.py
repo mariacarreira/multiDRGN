@@ -233,7 +233,7 @@ class MRCFileSource(ImageSource):
     def __init__(
         self, filepath: str, lazy: bool = True, indices: Optional[np.ndarray] = None
     ):
-        from cryodrgn.mrc import MRCHeader
+        from multidrgn.mrc import MRCHeader
 
         header = MRCHeader.parse(filepath)
         self.header = header
@@ -379,7 +379,7 @@ class StarfileSource(_MRCDataFrameSource):
         indices: Optional[np.ndarray] = None,
         max_threads: int = 1,
     ):
-        from cryodrgn.starfile import Starfile
+        from multidrgn.starfile import Starfile
 
         df = Starfile.load(filepath).df
         df[["__mrc_index", "__mrc_filename"]] = df["_rlnImageName"].str.split(
