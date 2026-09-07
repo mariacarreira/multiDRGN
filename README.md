@@ -91,7 +91,7 @@ multidrgn downsample --args
 
 [2] Zhong E. D., Bepler T., Berger B., Davis J. H. CryoDRGN: reconstruction of heterogeneous cryo-EM structures using neural networks. Nature Methods 18, 176-185 (2021). https://doi.org/10.1038/s41592-020-01049-4
 
-[3]  Grassetti A.V., Kinman L.F., Davis J. H. Heterogeneous reconstruction algorithms for cryoEM achieve limited particle classification accuracy on real benchmark datasets. bioRxiv (2026); doi: https://doi.org/10.64898/2026.05.08.722747
+[3]  Grassetti A.V., Kinman L.F., Davis J. H. Heterogeneous reconstruction algorithms for cryoEM achieve limited particle classification accuracy on real benchmark datasets. bioRxiv (2026). https://doi.org/10.64898/2026.05.08.722747
 
 ## License 
 
