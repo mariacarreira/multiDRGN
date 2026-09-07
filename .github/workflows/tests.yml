@@ -28,7 +28,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
 
-      - name: Install cryoDRGN with pytest dependencies
+      - name: Install multiDRGN with pytest dependencies
         run: |
           python3 -m pip install --upgrade pip
           python3 -m pip install pytest-xdist

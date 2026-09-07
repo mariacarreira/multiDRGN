@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 
 def add_args(parser):
     parser.add_argument(
-        "workdir", type=os.path.abspath, help="Directory with cryoDRGN results"
+        "workdir", type=os.path.abspath, help="Directory with results"
     )
     parser.add_argument(
         "epoch",
@@ -315,10 +315,10 @@ def main(args):
     pca_obj_pkl = f"{landscape_dir}/vol_pca_obj.pkl"
     assert os.path.exists(
         mask_mrc
-    ), f"{mask_mrc} missing. Did you run cryodrgn analyze_landscape?"
+    ), f"{mask_mrc} missing. Did you run multidrgn analyze_landscape?"
     assert os.path.exists(
         pca_obj_pkl
-    ), f"{pca_obj_pkl} missing. Did you run cryodrgn analyze_landscape?"
+    ), f"{pca_obj_pkl} missing. Did you run multidrgn analyze_landscape?"
 
     logger.info(f"Saving results to {outdir}")
     if not os.path.exists(outdir):
@@ -346,10 +346,10 @@ def main(args):
     utils.save_pkl(embeddings_all, f"{outdir}/vol_pca_all.pkl")
 
     # Copy viz notebook
-    out_ipynb = f"{landscape_dir}/cryoDRGN_analyze_landscape.ipynb"
+    out_ipynb = f"{landscape_dir}/multiDRGN_analyze_landscape.ipynb"
     if not os.path.exists(out_ipynb):
         logger.info("Creating jupyter notebook...")
-        ipynb = f"{cryodrgn._ROOT}/templates/cryoDRGN_analyze_landscape_template.ipynb"
+        ipynb = f"{multidrgn._ROOT}/templates/multiDRGN_analyze_landscape_template.ipynb"
         shutil.copyfile(ipynb, out_ipynb)
     else:
         logger.info(f"{out_ipynb} already exists. Skipping")

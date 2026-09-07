@@ -2,8 +2,8 @@
 
 Example usages
 --------------
-$ cryodrgn abinit_homo particles.256.txt --ctf ctf.pkl --ind chosen-particles.pkl
-                                         -o cryodrn-out/256_abinit-homo
+$ multidrgn abinit_homo particles.256.txt --ctf ctf.pkl --ind chosen-particles.pkl
+                                         -o multidrng-out/256_abinit-homo
 
 """
 import argparse
@@ -510,7 +510,7 @@ def save_config(args, dataset, lattice, out_config):
         dataset_args=dataset_args, lattice_args=lattice_args, model_args=model_args
     )
 
-    cryodrgn.config.save(config, out_config)
+    multidrgn.config.save(config, out_config)
 
 
 def main(args):

@@ -3,12 +3,12 @@
 Example usages
 --------------
 # the default is to train for thirty epochs; here we train for fifty instead
-$ cryodrgn abinit_het particles.mrcs -o cryodrgn-outs/003_abinit_het --zdim 4
+$ multidrgn abinit_het particles.mrcs -o multidrgn-outs/003_abinit_het --zdim 4
                                      --ctf ctf.pkl -n 50
 
 # using .star particle input requires datadir argument pointing to image stacks
-$ cryodrgn abinit_het particles.star --datadir path_to_images/
-                                     -o cryodrgn-outs/004_abinit_het.10 --zdim 10
+$ multidrgn abinit_het particles.star --datadir path_to_images/
+                                     -o multidrgn-outs/004_abinit_het.10 --zdim 10
                                      --ctf ctf.pkl -n 50
 
 """
@@ -683,7 +683,7 @@ def save_config(args, dataset, lattice, model, out_config):
         dataset_args=dataset_args, lattice_args=lattice_args, model_args=model_args
     )
 
-    cryodrgn.config.save(config, out_config)
+    multidrgn.config.save(config, out_config)
 
 
 def sort_poses(poses):

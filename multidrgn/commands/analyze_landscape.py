@@ -1,5 +1,5 @@
 """
-Pipeline to analyze cryoDRGN volume distribution
+Pipeline to analyze multiDRGN volume distribution
 """
 
 import argparse
@@ -28,7 +28,7 @@ logger = logging.getLogger(__name__)
 
 def add_args(parser):
     parser.add_argument(
-        "workdir", type=os.path.abspath, help="Directory with cryoDRGN results"
+        "workdir", type=os.path.abspath, help="Directory with results"
     )
     parser.add_argument(
         "epoch",
@@ -530,7 +530,7 @@ def main(args):
 
     logger.info("Analyzing volumes...")
     # get particle indices if the dataset was originally filtered
-    c = cryodrgn.config.load(config)
+    c = multidrgn.config.load(config)
     particle_ind = (
         utils.load_pkl(c["dataset_args"]["ind"])
         if c["dataset_args"]["ind"] is not None

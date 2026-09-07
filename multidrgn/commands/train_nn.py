@@ -2,8 +2,8 @@
 
 Example usages
 --------------
-$ cryodrgn train_nn projections.mrcs --poses angles.pkl -o output/train_nn -n 10
-$ cryodrgn train_nn projections.star --poses angles.pkl -o outs/003_train-nn
+$ multidrgn train_nn projections.mrcs --poses angles.pkl -o output/train_nn -n 10
+$ multidrgn train_nn projections.star --poses angles.pkl -o outs/003_train-nn
                                      --num-epochs=30 --lr=0.01
 
 """
@@ -341,7 +341,7 @@ def save_config(args, dataset, lattice, model, out_config):
         dataset_args=dataset_args, lattice_args=lattice_args, model_args=model_args
     )
     config["seed"] = args.seed
-    cryodrgn.config.save(config, out_config)
+    multidrgn.config.save(config, out_config)
 
 
 def get_latest(args):
